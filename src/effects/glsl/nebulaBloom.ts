@@ -28,7 +28,7 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   float d2 = fbm(qa * 2.25 - w * 0.9 + vec2(8.4) + circ(ang + 1.2, 0.35), 4);
   float dust = fbm(qa * 1.55 + vec2(12.0) + circ(ang + 5.5, 0.4), 3);
 
-  float coreSize = max(u_coreSize, 0.2);
+  float coreSize = max(u_coreSize, 0.2) * (1.0 + 0.3 * gAudioBass + 0.1 * gAudioBeat);
   float fall = exp(-r * (1.02 + 0.36 / coreSize));
   float billow = smoothstep(-0.36, 0.46, d1 * 0.95 + d2 * 0.5 + 0.12 * u_clouds);
   float clouds = billow * (0.4 + 0.6 * fall) * u_clouds;
@@ -36,6 +36,7 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   // Dark dust lanes carve rifts through the glow.
   float lane = smoothstep(0.04, 0.52, dust);
   clouds *= mix(0.3, 1.0, lane);
+  clouds *= 1.0 + 0.26 * gAudioMid + 0.18 * gAudioBass;
 
   float rn = clamp(r / (1.12 / coreSize), 0.0, 1.0);
   vec3 outer = pal(0.13 + 0.12 * d1);
@@ -60,11 +61,15 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   // Compact luminous core + anamorphic streak.
   float coreGlow = exp(-r * 5.2 / coreSize);
   float coreHot = exp(-r * r * 120.0 / (coreSize * coreSize));
-  col += pal(0.9) * coreGlow * 0.42;
-  col += hot * coreHot * 0.8;
+  col += pal(0.9) * coreGlow * (0.42 + 0.32 * gAudioBass + 0.35 * gAudioBeat);
+  col += hot * coreHot * (0.8 + 0.45 * gAudioBeat + 0.28 * gAudioBass);
   vec2 sr = rot(-0.38) * q;
   float streak = exp(-abs(sr.y) * 62.0) * exp(-abs(sr.x) * 2.2);
   col += mix(inner, hot, 0.5) * streak * 0.3 * (0.75 + 0.25 * sin(ang + 1.0)) * coreFade;
+
+  // Audio beat shockwave rippling through the nebula.
+  float shock = gAudioBeat * exp(-abs(r - (1.0 - gAudioBeat) * 1.2) * 8.0);
+  col += mix(inner, hot, 0.3) * shock * 0.34;
 
   // Stars: hidden where clouds are bright.
   float starVis = 1.0 - smoothstep(0.32, 0.0, clamp(clouds * 0.9 + coreHot, 0.0, 1.0));
@@ -75,14 +80,14 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   vec2 soff = (hash22(sc * 1.7 + 3.0) - 0.5) * 0.72;
   float star = smoothstep(0.08 * (0.6 + srnd), 0.0, length(sf - soff)) * step(0.88, srnd);
   float twinkle = 0.55 + 0.45 * sin(ang * 2.0 + srnd * 60.0);
-  col += mix(pal(0.86), vec3(1.0), 0.5) * star * twinkle * u_stars * starVis * 0.95;
+  col += mix(pal(0.86), vec3(1.0), 0.5) * star * twinkle * u_stars * (1.0 + 0.9 * gAudioHigh) * starVis * 0.95;
 
   vec2 sp2 = sp * 2.3 + 7.0;
   vec2 sc2 = floor(sp2);
   vec2 sf2 = fract(sp2) - 0.5;
   float srnd2 = hash21(sc2 + 5.0 + sd);
   float star2 = smoothstep(0.11, 0.0, length(sf2 - (hash22(sc2) - 0.5) * 0.6)) * step(0.92, srnd2);
-  col += pal(0.82) * star2 * (0.5 + 0.5 * sin(ang + srnd2 * 30.0)) * u_stars * starVis * 0.55;
+  col += pal(0.82) * star2 * (0.5 + 0.5 * sin(ang + srnd2 * 30.0)) * u_stars * (1.0 + 0.7 * gAudioHigh) * starVis * 0.55;
 
   // Pointer light and ripples.
   float pg = exp(-length(p - ptr) * 5.5) * gInteraction;

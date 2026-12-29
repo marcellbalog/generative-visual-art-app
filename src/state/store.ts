@@ -43,7 +43,7 @@ import { renderThumbnail } from '../graphics/export/offscreen'
 
 export type InspectorTab = 'controls' | 'layers' | 'ai'
 export type LeftTab = 'presets' | 'projects'
-export type ModalKind = null | 'export' | 'variations' | 'snapshots' | 'settings' | 'confirm-delete-project'
+export type ModalKind = null | 'export' | 'variations' | 'snapshots' | 'settings' | 'audio' | 'confirm-delete-project'
 export type ToastKind = 'info' | 'success' | 'error' | 'warning'
 
 export interface Toast {
@@ -65,12 +65,14 @@ interface UIPrefs {
   interactionEnabled: boolean
   guides: boolean
   favorites: string[]
+  audioReact: boolean
+  audioIntensity: number
 }
 
 const PREFS_KEY = 'lumaforge.prefs.v1'
 
 function loadPrefs(): UIPrefs {
-  const defaults: UIPrefs = { quality: 'balanced', interactionEnabled: true, guides: false, favorites: [] }
+  const defaults: UIPrefs = { quality: 'balanced', interactionEnabled: true, guides: false, favorites: [], audioReact: false, audioIntensity: 1 }
   try {
     const raw = localStorage.getItem(PREFS_KEY)
     if (!raw) return defaults
@@ -82,6 +84,11 @@ function loadPrefs(): UIPrefs {
       interactionEnabled: typeof parsed.interactionEnabled === 'boolean' ? parsed.interactionEnabled : true,
       guides: parsed.guides === true,
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites.filter((f): f is string => typeof f === 'string') : [],
+      audioReact: parsed.audioReact === true,
+      audioIntensity:
+        typeof parsed.audioIntensity === 'number' && Number.isFinite(parsed.audioIntensity)
+          ? clamp(parsed.audioIntensity, 0.2, 2)
+          : 1,
     }
   } catch {
     return defaults
@@ -127,6 +134,8 @@ export interface AppState {
     quality: PreviewQuality
     interactionEnabled: boolean
     guides: boolean
+    audioReact: boolean
+    audioIntensity: number
     selectedLayerId: string | null
     modal: ModalKind
     compareRecipe: EffectRecipe | null
@@ -211,6 +220,8 @@ export interface AppState {
   closeModal: () => void
   setQuality: (quality: PreviewQuality) => void
   setInteractionEnabled: (enabled: boolean) => void
+  setAudioReact: (enabled: boolean) => void
+  setAudioIntensity: (value: number) => void
   toggleGuides: () => void
   toggleFavorite: (presetId: string) => void
   reloadRenderer: () => void
@@ -224,7 +235,14 @@ export const useAppStore = create<AppState>()((set, get) => {
 
   const persistPrefs = () => {
     const ui = get().ui
-    savePrefs({ quality: ui.quality, interactionEnabled: ui.interactionEnabled, guides: ui.guides, favorites: ui.favorites })
+    savePrefs({
+      quality: ui.quality,
+      interactionEnabled: ui.interactionEnabled,
+      guides: ui.guides,
+      favorites: ui.favorites,
+      audioReact: ui.audioReact,
+      audioIntensity: ui.audioIntensity,
+    })
   }
 
   const runSave = async (): Promise<void> => {
@@ -377,6 +395,8 @@ export const useAppStore = create<AppState>()((set, get) => {
       quality: 'balanced',
       interactionEnabled: true,
       guides: false,
+      audioReact: false,
+      audioIntensity: 1,
       selectedLayerId: null,
       modal: null,
       compareRecipe: null,
@@ -426,6 +446,8 @@ export const useAppStore = create<AppState>()((set, get) => {
           quality: prefs.quality,
           interactionEnabled: prefs.interactionEnabled,
           guides: prefs.guides,
+          audioReact: prefs.audioReact,
+          audioIntensity: prefs.audioIntensity,
           favorites: prefs.favorites,
         },
       }))
@@ -1236,6 +1258,17 @@ export const useAppStore = create<AppState>()((set, get) => {
 
     setInteractionEnabled: (enabled) => {
       set((s) => ({ ui: { ...s.ui, interactionEnabled: enabled } }))
+      persistPrefs()
+    },
+
+    setAudioReact: (enabled) => {
+      set((s) => ({ ui: { ...s.ui, audioReact: enabled } }))
+      persistPrefs()
+    },
+
+    setAudioIntensity: (value) => {
+      const v = clamp(Number.isFinite(value) ? value : 1, 0.2, 2)
+      set((s) => ({ ui: { ...s.ui, audioIntensity: v } }))
       persistPrefs()
     },
 

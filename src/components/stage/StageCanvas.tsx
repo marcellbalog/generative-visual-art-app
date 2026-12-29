@@ -11,6 +11,8 @@ function toRendererInput(s: StoreSnapshot) {
     compareRecipe: s.ui.compareRecipe,
     quality: s.ui.quality,
     interactionEnabled: s.ui.interactionEnabled,
+    audioReact: s.ui.audioReact,
+    audioIntensity: s.ui.audioIntensity,
   }
 }
 

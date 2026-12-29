@@ -103,6 +103,12 @@ uniform float gZoom;
 uniform float gWarp;
 uniform vec3 gPalette[5];
 uniform int gPaletteCount;
+uniform float gAudioBass;
+uniform float gAudioMid;
+uniform float gAudioHigh;
+uniform float gAudioLevel;
+uniform float gAudioBeat;
+uniform float gAudioFlux;
 ${paramUniforms}
 
 ${commonGlsl}
@@ -113,14 +119,31 @@ void main() {
   vec2 uv = vUv;
   vec2 uvc = (uv - 0.5) / max(gZoom, 0.2) + 0.5;
   float ang = gPhase * (2.0 * 3.14159265359);
-  // Global liquid warp (rendered artwork only — never the UI).
+
+  // Audio-reactive framing: bass pumps the zoom, highs add a tiny spectral shimmer.
+  uvc = (uvc - 0.5) * (1.0 + gAudioBass * 0.05 + gAudioLevel * 0.016) + 0.5;
+
+  // Global liquid warp (rendered artwork only - never the UI).
   vec2 wuv = uvc + gWarp * 0.04 * vec2(
     sin(uv.y * 9.0 + ang + gSeed * 0.01),
     cos(uv.x * 8.5 - ang + gSeed * 0.013)
   );
+  wuv += vec2(
+    sin(uv.y * 23.0 + ang * 2.0 + gSeed * 0.01),
+    cos(uv.x * 19.0 - ang * 2.0 + gSeed * 0.013)
+  ) * (gAudioHigh * 0.0028 + gAudioFlux * 0.0018);
+
   vec2 p = (wuv - 0.5) * vec2(gAspect, 1.0) * (2.0 / max(gAspect, 1.0));
   vec4 c = renderEffect(wuv, p);
-  gl_FragColor = vec4(max(c.rgb, 0.0), clamp(c.a, 0.0, 1.0));
+
+  // Global audio envelope: loudness lifts exposure, beats add a soft flash,
+  // highs add palette sparkle to already-lit areas (never lifts black).
+  vec3 rgb = max(c.rgb, 0.0);
+  rgb *= 1.0 + gAudioLevel * 0.24 + gAudioBeat * 0.18;
+  float lit = smoothstep(0.05, 0.55, dot(rgb, vec3(0.2126, 0.7152, 0.0722)));
+  rgb += pal(0.86) * gAudioHigh * 0.28 * lit;
+  rgb += pal(0.9) * gAudioBeat * 0.07 * smoothstep(0.02, 0.4, lit);
+  gl_FragColor = vec4(rgb, clamp(c.a, 0.0, 1.0));
 }
 `
 
@@ -135,6 +158,9 @@ uniform float uVignette;
 uniform float uGrain;
 uniform float uPhase;
 uniform float uFrame;
+uniform float uAudioLevel;
+uniform float uAudioBass;
+uniform float uAudioHigh;
 
 float hash21(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -146,6 +172,9 @@ void main() {
   vec3 col = texture2D(tDiffuse, vUv).rgb;
   col = max(col * uIntensity, vec3(0.0));
 
+  // Music reactivity: subtle exposure lift on loudness and bass, saturation lift on highs.
+  col *= 1.0 + uAudioLevel * 0.07 + uAudioBass * 0.035;
+
   // Soft highlight shoulder keeps additive layers and bloom from clipping harshly.
   vec3 over = max(col - 0.82, vec3(0.0));
   col = min(col, vec3(0.82)) + 0.18 * (1.0 - exp(-over / 0.18));
@@ -153,9 +182,9 @@ void main() {
   // Contrast around a filmic pivot.
   col = (col - 0.36) * uContrast + 0.36;
 
-  // Saturation.
+  // Saturation (highs add a touch of extra colour shimmer).
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(l), col, uSaturation);
+  col = mix(vec3(l), col, uSaturation + uAudioHigh * 0.12);
 
   // Vignette.
   vec2 q = (vUv - 0.5) * vec2(1.0, 0.94);

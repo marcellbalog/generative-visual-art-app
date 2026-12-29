@@ -30,7 +30,7 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   float m = fa2 * sym; // 0 at mirror lines .. PI at sector centre
   float petalPhase = cos(m);
 
-  float breathe = 0.03 * sin(ang + sd) + 0.018 * sin(ang * 2.0 + 1.0);
+  float breathe = 0.03 * sin(ang + sd) + 0.018 * sin(ang * 2.0 + 1.0) + 0.022 * gAudioBass + 0.012 * gAudioMid;
   float R1 = 0.62 + 0.25 * u_petals * petalPhase + breathe;
   float R2 = 0.42 + 0.13 * u_petals * cos(m * 2.0 + 0.6) - breathe * 0.6;
   float R3 = 0.2 + 0.075 * u_petals * cos(m * 3.0);
@@ -68,18 +68,18 @@ vec4 renderEffect(vec2 uv, vec2 p) {
 
   vec3 col = mix(pal(0.0) * 0.9, pal(0.085), exp(-r * r * 0.62));
   // Translucent petal fills and a soft outer aura.
-  col += cA * fillMask * (0.08 + 0.2 * hue);
+  col += cA * fillMask * (0.08 + 0.2 * hue + 0.08 * gAudioMid);
   col += cA * smoothstep(R2 + 0.02, R2 - 0.02, r) * smoothstep(0.0, 0.25, r) * 0.1;
   col += cB * smoothstep(R1, R1 + 0.14, r) * smoothstep(R1 + 0.36, R1 + 0.05, r) * 0.035;
   // Centre: soft inner glow + compact jewel core.
   col += cA * exp(-r * 4.4) * 0.22;
-  col += cHot * exp(-r * r * 85.0) * 0.65;
+  col += cHot * exp(-r * r * 85.0) * (0.65 + 0.7 * gAudioBeat + 0.25 * gAudioBass);
 
   // Crisp line work.
-  col += mix(cA, cHot, 0.25) * outline * (0.62 + 0.2 * u_glow);
+  col += mix(cA, cHot, 0.25) * outline * (0.62 + 0.2 * u_glow + 0.34 * gAudioHigh);
   col += cB * outline2 * 0.5;
   col += cHot * exp(-d3 * 130.0) * 0.42;
-  col += mix(cB, cHot, 0.45) * beads * 0.32 * (0.7 + 0.3 * u_glow);
+  col += mix(cB, cHot, 0.45) * beads * (0.32 + 0.3 * gAudioHigh) * (0.7 + 0.3 * u_glow);
   col += cHot * (spoke1 * 0.34 + spoke2 * 0.2);
 
   // Interaction.

@@ -52,6 +52,12 @@ uniform vec2 gPointerDesign;
 uniform float gInteraction;
 uniform float gPulse;
 uniform vec2 gPulsePos;
+uniform float gAudioBass;
+uniform float gAudioMid;
+uniform float gAudioHigh;
+uniform float gAudioLevel;
+uniform float gAudioBeat;
+uniform float gAudioFlux;
 
 uniform float u_trail;
 uniform float u_flow;
@@ -94,6 +100,10 @@ vec2 flowField(vec2 p, float phase, float seedPhase) {
     gnoise(p * 2.1 + vec2(5.2, 8.1) + vec2(cos(ang + 2.0), sin(ang + 2.0)) * 0.85 + seedPhase * 0.21)
   );
   v += vec2(n.y, -n.x) * u_wobble * 1.15;
+  // Audio: bass pushes the constellation outward, highs add sparkling turbulence.
+  float rad2 = dot(p, p);
+  v += normalize(p + vec2(1e-4)) * gAudioBass * (0.8 + 2.4 * rad2);
+  v += vec2(n.y, -n.x) * gAudioHigh * 0.55;
   // Gentle radial breathing.
   v += normalize(p + vec2(1e-4)) * 0.16 * u_wobble * sin(ang + r2 * 2.5 + seedPhase);
   // Pointer attraction (+) / repulsion (-).
@@ -142,7 +152,7 @@ void main() {
   if (aHead > 0.5) {
     vec2 p = positionAt(gPhase, s);
     cPos = designToClip(p);
-    float sizePx = u_size * (5.5 + 9.0 * s.y) * (0.75 + 0.5 * rnd);
+    float sizePx = u_size * (5.5 + 9.0 * s.y) * (0.75 + 0.5 * rnd) * (1.0 + 0.7 * gAudioBeat + 0.35 * gAudioHigh + 0.15 * gAudioBass);
     vHead = 1.0;
     cPos += position.xy * 2.0 * sizePx / gResolution;
   } else {
@@ -155,7 +165,7 @@ void main() {
     vec2 dPx = (cB - cA) * gResolution * 0.5;
     float lenPx = length(dPx);
     vec2 nPx = lenPx > 1e-4 ? vec2(-dPx.y, dPx.x) / lenPx : vec2(0.0, 1.0);
-    float thick = u_size * (1.7 + 2.8 * s.w) * mix(1.0, 0.4, k0) * (0.6 + 0.6 * rnd);
+    float thick = u_size * (1.7 + 2.8 * s.w) * mix(1.0, 0.4, k0) * (0.6 + 0.6 * rnd) * (1.0 + 0.5 * gAudioLevel + 0.25 * gAudioHigh);
     vec2 nOff = nPx * position.y * 2.0 * thick / gResolution;
     cPos = mix(cA, cB, uv.x) + nOff;
     vK = k0;
@@ -176,6 +186,9 @@ precision highp float;
 uniform vec3 gPalette[5];
 uniform int gPaletteCount;
 uniform float u_twinkle;
+uniform float gAudioLevel;
+uniform float gAudioBeat;
+uniform float gAudioHigh;
 
 varying vec2 vUv;
 varying float vK;
@@ -222,6 +235,7 @@ void main() {
     coverage = clamp(line * taper, 0.0, 1.0) * 0.55;
   }
   col *= vFade * vFlicker;
+  col *= 1.0 + gAudioLevel * 0.4 + gAudioBeat * 0.55 + gAudioHigh * 0.35;
   float cov = coverage * vFade;
   gl_FragColor = vec4(col, cov);
 }
@@ -238,6 +252,8 @@ uniform float u_haze;
 uniform float u_structure;
 uniform vec3 gPalette[5];
 uniform int gPaletteCount;
+uniform float gAudioBass;
+uniform float gAudioLevel;
 
 #define TAU 6.28318530718
 vec2 hash22(vec2 p) {
@@ -308,7 +324,7 @@ void main() {
   vec3 col = cA * (0.22 + 0.78 * fall) * (0.3 + 0.7 * smoothstep(-0.35, 0.6, n1));
   col += cB * pow(smoothstep(0.05, 0.75, n1 * 0.6 + n2 * 0.5), 2.0) * fall * 0.55;
   col += pal(0.72) * exp(-r * r * 9.0) * 0.24;
-  col *= u_haze * 0.8 * (0.65 + 0.35 * u_structure);
+  col *= u_haze * 0.8 * (0.65 + 0.35 * u_structure) * (1.0 + 0.35 * gAudioBass + 0.2 * gAudioLevel);
   float lum = clamp(dot(col, vec3(0.2126, 0.7152, 0.0722)) * 2.2, 0.0, 1.0);
   gl_FragColor = vec4(col, lum);
 }

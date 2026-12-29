@@ -20,12 +20,15 @@
     "test:e2e": "node scripts/run-e2e.mjs core",
     "test:e2e:ai-mock": "node scripts/run-e2e.mjs ai-mock",
     "test:e2e:opencode-fake": "node scripts/run-e2e.mjs opencode-fake",
-    "fake-opencode": "node scripts/fake-opencode.mjs"
+    "fake-opencode": "node scripts/fake-opencode.mjs",
+    "test:e2e:opencode-service": "node scripts/run-e2e.mjs opencode-service",
+    "fake-opencode-service": "node scripts/fake-opencode-service.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.1",
     "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "@opencode-ai/sdk": "^1.19.6",
+    "@opencode/client": "^2.7.0",
     "dexie": "^4.4.7",
     "express": "^5.3.0",
     "lucide-react": "^1.96.0",

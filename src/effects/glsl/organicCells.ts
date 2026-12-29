@@ -89,13 +89,17 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   col += cellTint * 0.1 * exp(-f1 * 5.0);
   // Membranes: soft halo, crisp wall, hot core.
   col += membrane * halo * 0.16 * u_glow;
-  col += membrane * vein * 0.4 * alive * u_glow;
-  col += membraneHi * veinCore * 0.42 * u_glow;
-  col += membrane * micro * 0.26;
+  col += membrane * vein * 0.4 * alive * (1.0 + 0.45 * gAudioBass + 0.35 * gAudioBeat) * u_glow;
+  col += membraneHi * veinCore * (0.42 + 0.26 * gAudioMid + 0.22 * gAudioHigh) * u_glow;
+  col += membrane * micro * 0.26 * (1.0 + 0.65 * gAudioHigh);
   // Nuclei and rings.
-  col += mix(membrane, hot, 0.7) * nuc * (0.55 + 0.25 * beat) * u_glow;
+  col += mix(membrane, hot, 0.7) * nuc * (0.55 + 0.25 * beat + 0.3 * gAudioBass) * u_glow;
   col += hot * exp(-pow(f1 / (nucR * 0.42), 2.0)) * 0.28 * u_glow;
   col += membraneHi * nucRing * 0.22 * u_glow;
+
+  // Audio beat excitation wave across the tissue.
+  float beatWave = gAudioBeat * exp(-abs(length(p) - (1.0 - gAudioBeat) * 1.1) * 8.0);
+  col += mix(membraneHi, hot, 0.5) * beatWave * (veinCore * 0.7 + body * 0.07);
 
   // Excitation wave from pointer / click.
   col += mix(membraneHi, hot, 0.5) * wavePulse * (veinCore * 0.95 + body * 0.1);

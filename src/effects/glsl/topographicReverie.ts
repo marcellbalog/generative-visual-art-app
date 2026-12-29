@@ -45,6 +45,8 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   float dp2 = dot(p - ptr, p - ptr);
   float pm = exp(-dp2 * 9.0) * gInteraction;
   h += 0.3 * pm + 0.2 * pulseRing(p, 1.0, 0.17);
+  // Audio: bass makes the terrain breathe, mids ripple the finer contours.
+  h += 0.12 * gAudioBass * sin(q.x * 2.4 + q.y * 1.6 + ang) + 0.045 * gAudioMid * sin(q.x * 4.8 - q.y * 3.7 + ang * 2.0);
 
   // Hillshade from a cheap low-frequency gradient.
   float e = 0.025;
@@ -80,11 +82,11 @@ vec4 renderEffect(vec2 uv, vec2 p) {
 
   vec3 lineCol = mix(pal(0.5 + 0.25 * elev), high, 0.35);
   col += lineCol * glowL * 0.28 * (0.6 + 0.4 * major);
-  col += lineCol * line * (0.55 + 0.35 * major);
+  col += lineCol * line * (0.55 + 0.35 * major + 0.3 * gAudioHigh);
   col += hot * smoothstep(w * 0.42, 0.0, f) * (0.25 + 0.45 * major);
 
   float peakGlow = smoothstep(0.6, 0.88, elev + 0.12 * hs);
-  col += hot * line * peakGlow * 0.45;
+  col += hot * line * peakGlow * (0.45 + 0.4 * gAudioBeat + 0.2 * gAudioBass);
   col += high * glowL * peakGlow * 0.25;
 
   col += hot * pulseRing(p, 1.0, 0.09) * 0.45;

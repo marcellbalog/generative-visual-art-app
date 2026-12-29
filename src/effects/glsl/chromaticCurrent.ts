@@ -37,6 +37,9 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   float F = qw.y * 0.62 + 0.82 * fbm(qw * 0.72 + vec2(3.3, 1.4) + circ(ang + 2.6, 0.28), 4);
   F += 0.2 * sin(qw.x * 0.8 + ang + sd) * u_flow;
 
+  // Audio: bass pushes the streamlines into a deeper groove, mids bend their flow.
+  F += gAudioBass * 0.085 * sin(qw.x * 0.65 + qw.y * 1.05 + ang) + gAudioMid * 0.035 * sin(qw.y * 1.9 - ang + qw.x * 0.4);
+
   // River envelope: leaves dark negative space toward the corners.
   float env = 1.0 - smoothstep(0.42, 1.22, abs(qw.y + 0.32 * w1.x - 0.08));
   env = 0.06 + 0.94 * env;
@@ -64,13 +67,13 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   vec3 cRight = pal(0.66 + 0.32 * (1.0 - tone));
   vec3 ribbonCol = mix(cLeft, cRight, smoothstep(-w * 1.5, w * 1.5, sd1));
   vec3 hot = mix(pal(0.93), vec3(1.0), 0.55);
-  float energy = 0.82 + 0.32 * u_glow;
+  float energy = 0.82 + 0.32 * u_glow + 0.4 * gAudioLevel;
 
   col += ribbonCol * inner * 0.46 * env * energy;
   col += ribbonCol * core * 1.45 * env * energy;
   col += cRight * smoothstep(w * 1.4, 0.0, ad) * smoothstep(-w * 1.2, w * 1.2, sd1) * 0.4 * env;
-  col += hot * hotCore * 1.0 * env;
-  col += pal(0.64 + 0.2 * tone) * halo * 0.58 * u_glow * env;
+  col += hot * hotCore * (1.0 + 0.55 * gAudioHigh + 0.35 * gAudioBeat) * env;
+  col += pal(0.64 + 0.2 * tone) * halo * (0.58 + 0.4 * gAudioMid) * u_glow * env;
   col += cLeft * farGlow * 0.4 * u_glow * env;
   col += mix(cRight, hot, 0.45) * edge * 0.38 * env;
 
@@ -88,6 +91,10 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   vec2 goff = (hash22(gc + 2.0) - 0.5) * 0.7;
   float glint = step(0.9, rnd) * smoothstep(0.1, 0.0, length(gf - goff)) * (0.5 + 0.5 * sin(ang * 2.0 + rnd * 40.0));
   col += pal(0.9) * glint * 0.32 * (0.25 + 0.75 * env) * u_fineDetail;
+
+  // Audio beat ring radiating from the centre + extra hot-core flash.
+  float beatRing = gAudioBeat * exp(-abs(length(p) - (1.0 - gAudioBeat) * 1.1) * 9.0);
+  col += hot * beatRing * 0.34 + cRight * gAudioBeat * 0.08;
 
   // Interaction.
   col += mix(pal(0.72), pal(0.95), 0.5) * pm * 0.18;

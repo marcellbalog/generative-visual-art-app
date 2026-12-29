@@ -3,6 +3,7 @@ import { AlertCircle, CheckCircle2, Download, FileImage, Film, Loader2, Square, 
 import { Modal } from '../common/Modal'
 import { useAppStore } from '../../state/store'
 import { downloadBlob, pickWebmMimeType, recordLoopWebm, renderStillPng } from '../../graphics/export/offscreen'
+import { getActiveAudioSnapshot } from '../../features/audio/audioBus'
 import { slugify } from '../../utils/id'
 import { formatBytes, formatTimeCode } from '../../utils/format'
 
@@ -88,7 +89,11 @@ export function ExportDialog() {
     setError(null)
     try {
       await new Promise((r) => setTimeout(r, 40))
-      const blob = await renderStillPng(recipe, dims.width, dims.height, recipe.animation.normalizedTime)
+      // If music reactivity is live, freeze the current audio state into the PNG so the
+      // exported still matches the reactive frame on screen.
+      const ui = useAppStore.getState().ui
+      const audio = getActiveAudioSnapshot(ui.audioReact, ui.audioIntensity)
+      const blob = await renderStillPng(recipe, dims.width, dims.height, recipe.animation.normalizedTime, audio)
       const name = `${slugify(recipe.title || 'lumaforge')}-${dims.width}x${dims.height}.png`
       downloadBlob(blob, name)
       setLastExport({ kind: 'png', name, size: blob.size })
@@ -216,7 +221,8 @@ export function ExportDialog() {
           ) : (
             <p className="field-hint">
               Renders exactly {dims.width} × {dims.height} px from the WebGL pipeline at full quality, independent of the
-              preview quality setting. Uses the current playhead time ({formatTimeCode(recipe.animation.normalizedTime * recipe.animation.durationSeconds)}).
+              preview quality setting. Uses the current playhead time ({formatTimeCode(recipe.animation.normalizedTime * recipe.animation.durationSeconds)});
+              if music reactivity is active, the current audio state is frozen into the still.
             </p>
           )}
 

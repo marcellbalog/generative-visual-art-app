@@ -8,6 +8,7 @@
 // matching Playwright spec and cleans everything up again.
 
 import { spawn, spawnSync } from 'node:child_process'
+import path from 'node:path'
 import process from 'node:process'
 
 const mode = process.argv[2] ?? 'core'
@@ -18,6 +19,7 @@ const SPECS = {
   core: 'e2e/studio.spec.ts',
   'ai-mock': 'e2e/ai-mock.spec.ts',
   'opencode-fake': 'e2e/opencode-real-provider.spec.ts',
+  'opencode-service': 'e2e/opencode-service.spec.ts',
 }
 
 if (!SPECS[mode]) {
@@ -108,6 +110,11 @@ async function fakeServerUp() {
   return !!r // 401 when password protected, 200 otherwise -> both mean "something is listening"
 }
 
+async function fakeServiceUp() {
+  const r = await fetchWithTimeout('http://127.0.0.1:4097/api/_debug/requests', 1200)
+  return !!r && r.ok
+}
+
 async function waitDevReady() {
   await waitFor('Vite dev server (http://localhost:5173)', devStackUp, 60_000)
   await waitFor('AI bridge (http://127.0.0.1:8787/api/health)', async () => !!(await bridgeHealth()), 40_000)
@@ -118,8 +125,8 @@ async function main() {
 
   if (mode === 'core') {
     if (!(await devStackUp()) && !(await bridgeHealth())) {
-      console.log('[run-e2e] starting dev stack (normal AI mode)...')
-      startService('dev', 'npm run dev')
+      console.log('[run-e2e] starting dev stack (normal AI mode; local OpenCode service discovery disabled for deterministic offline tests)...')
+      startService('dev', 'npm run dev', { LUMAFORGE_DISABLE_LOCAL_SERVICE: '1' })
     } else {
       console.log('[run-e2e] reusing already running dev stack')
     }
@@ -152,8 +159,8 @@ async function main() {
       console.log('[run-e2e] reusing server already listening on 127.0.0.1:4096')
     }
     if (!(await devStackUp()) && !(await bridgeHealth())) {
-      console.log('[run-e2e] starting dev stack (normal OpenCode provider mode)...')
-      startService('dev', 'npm run dev')
+      console.log('[run-e2e] starting dev stack (manual OpenCode server SDK mode; app service discovery disabled)...')
+      startService('dev', 'npm run dev', { LUMAFORGE_DISABLE_LOCAL_SERVICE: '1' })
     } else {
       const health = await bridgeHealth()
       if (health && health.mode === 'mock') {
@@ -162,6 +169,28 @@ async function main() {
       }
       console.log('[run-e2e] reusing already running dev stack')
     }
+    await waitDevReady()
+  }
+
+  if (mode === 'opencode-service') {
+    const regFile = path.resolve('e2e-artifacts/fake-service/opencode/service.json')
+    if ((await devStackUp()) || (await bridgeHealth())) {
+      console.error('[run-e2e] A dev stack is already running. Stop it before running opencode-service tests so the bridge can be started with LUMAFORGE_OPENCODE_SERVICE_FILE pointing at the fake service.')
+      process.exit(1)
+    }
+    if (!(await fakeServiceUp())) {
+      console.log('[run-e2e] starting fake OpenCode desktop service on http://127.0.0.1:4097 (v2.7.0, basic auth, flaky first JSON reply)...')
+      startService('fake-opencode-service', 'node scripts/fake-opencode-service.mjs', {
+        FAKE_SERVICE_FLAKY: '1',
+        FAKE_SERVICE_REGISTRATION_FILE: regFile,
+        FAKE_SERVICE_PORT: '4097',
+      })
+      await waitFor('fake OpenCode service (http://127.0.0.1:4097)', fakeServiceUp, 20_000)
+    } else {
+      console.log('[run-e2e] reusing server already listening on 127.0.0.1:4097')
+    }
+    console.log('[run-e2e] starting dev stack with LUMAFORGE_OPENCODE_SERVICE_FILE pointing at the fake service registration...')
+    startService('dev', 'npm run dev', { LUMAFORGE_OPENCODE_SERVICE_FILE: regFile })
     await waitDevReady()
   }
 

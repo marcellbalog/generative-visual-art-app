@@ -18,14 +18,15 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   // ---- Main green curtain ---------------------------------------------------
   float baseY = -0.1 + 0.23 * u_wave * sin(qx * 1.45 + 0.5 * sin(ang) + sd)
               + 0.07 * u_wave * sin(qx * 3.1 - sd + 0.5 * cos(ang))
-              + 0.32 * (ptr.y - 0.05) * pm;
+              + 0.32 * (ptr.y - 0.05) * pm
+              + 0.09 * gAudioBass * sin(qx * 2.6 + ang) + 0.04 * gAudioMid * sin(qx * 4.3 - ang * 2.0);
   float up = p.y - baseY;
   float height = max(u_curtain, 0.25);
   float body = smoothstep(-0.012, 0.045, up) * exp(-max(up, 0.0) * (2.4 / height));
   float ray1 = fbm(vec2(qx * 3.5 + sd, 1.1 + 0.85 * sin(ang)), 4);
   float ray2 = ridged(vec2(qx * 7.2 + sd + 0.45 * cos(ang), 4.0 + 0.4 * sin(ang + 1.0)), 4);
   float rays = smoothstep(-0.18, 0.42, ray1) * (0.3 + 0.85 * ray2);
-  rays *= 0.75 + 0.45 * u_rays;
+  rays *= (0.75 + 0.45 * u_rays) * (1.0 + 0.34 * gAudioHigh * (0.5 + 0.5 * sin(qx * 21.0 + ang)));
   // widen the light near the pointer
   rays += pm * 0.45 * exp(-max(up, 0.0) * 2.0);
 
@@ -57,10 +58,10 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   vec3 violet = pal(0.4 + 0.06 * sin(qx * 2.0 + sd));
   vec3 hot = mix(pal(0.97), vec3(1.0), 0.5);
 
-  col += violet * curtainB * 0.5;
+  col += violet * curtainB * (0.5 + 0.32 * gAudioMid);
   col += green * curtainA * 0.42;
   col += mint * pow(clamp(curtainA, 0.0, 1.0), 2.4) * 0.95;
-  col += mix(green, hot, 0.45) * hem * 0.5;
+  col += mix(green, hot, 0.45) * hem * (0.5 + 0.75 * gAudioBeat + 0.3 * gAudioMid);
   col += violet * pow(clamp(curtainB, 0.0, 1.0), 2.0) * 0.28;
 
   // click ripple: a bright ring/halo of auroral light

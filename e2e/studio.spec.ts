@@ -468,4 +468,71 @@ test.describe('LumaForge studio', () => {
     // Studio still works.
     await expect(page.getByTestId('stage-canvas')).toBeVisible()
   })
+
+  test('music reactivity: the demo loop drives the paused artwork, the toggle disables it, Stop returns to static', async ({ page }) => {
+    test.setTimeout(120_000)
+    const errors = collectErrors(page)
+    await waitForStudio(page)
+    // Hide the animated CSS hint dot so element screenshots compare only artwork pixels.
+    await page.addStyleTag({ content: '.interaction-hint{display:none !important}' })
+
+    // Pause the transport: any visible change can then only come from the music.
+    await page.getByTestId('play-btn').click()
+    await expect(page.getByTestId('play-btn')).toHaveAttribute('data-playing', 'false')
+    await page.mouse.move(4, 4)
+    await page.waitForTimeout(900)
+    const before = await frameShot(page)
+
+    await page.getByTestId('audio-btn').click()
+    await expect(page.getByTestId('audio-modal')).toBeVisible()
+    await expect(page.getByTestId('audio-start-system')).toBeEnabled()
+    await page.getByTestId('audio-start-demo').click()
+    await expect(page.getByTestId('audio-source-state')).toContainText('Built-in demo loop', { timeout: 15_000 })
+    await page.waitForTimeout(1800)
+    const barHeights = await page
+      .locator('.audio-bar-fill')
+      .evaluateAll((els) => els.map((e) => parseFloat((e as HTMLElement).style.height) || 0))
+    expect(Math.max(...barHeights)).toBeGreaterThan(20)
+
+    await page.keyboard.press('Escape')
+    await page.mouse.move(4, 4)
+    await page.waitForTimeout(1200)
+    const live = await frameShot(page)
+    expect(Buffer.compare(before, live), 'paused artwork should change while music reacts').not.toBe(0)
+
+    // Turning reactivity off freezes the paused artwork again (the demo keeps playing).
+    await page.getByTestId('audio-btn').click()
+    await page.getByTestId('audio-react-toggle').click()
+    await expect(page.getByTestId('audio-react-toggle')).toHaveAttribute('aria-checked', 'false')
+    await page.keyboard.press('Escape')
+    await page.mouse.move(4, 4)
+    await page.waitForTimeout(1200)
+    const off1 = await frameShot(page)
+    await page.waitForTimeout(500)
+    const off2 = await frameShot(page)
+    expect(Buffer.compare(off1, off2), 'artwork should be static with reactivity off').toBe(0)
+
+    // Back on: reacts again. Stop audio: static again.
+    await page.getByTestId('audio-btn').click()
+    await page.getByTestId('audio-react-toggle').click()
+    await page.keyboard.press('Escape')
+    await page.mouse.move(4, 4)
+    await page.waitForTimeout(1100)
+    const on1 = await frameShot(page)
+    await page.waitForTimeout(450)
+    const on2 = await frameShot(page)
+    expect(Buffer.compare(on1, on2), 'artwork should react again after re-enabling').not.toBe(0)
+
+    await page.getByTestId('audio-btn').click()
+    await page.getByTestId('audio-stop-btn').click()
+    await expect(page.getByTestId('audio-source-state')).toContainText('No audio source connected')
+    await page.keyboard.press('Escape')
+    await page.mouse.move(4, 4)
+    await page.waitForTimeout(1200)
+    const stop1 = await frameShot(page)
+    await page.waitForTimeout(500)
+    const stop2 = await frameShot(page)
+    expect(Buffer.compare(stop1, stop2), 'artwork should be static after stopping audio').toBe(0)
+    expect(errors, errors.join('\n')).toEqual([])
+  })
 })

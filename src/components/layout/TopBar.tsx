@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   AlertTriangle,
+  AudioLines,
   Camera,
   Check,
   Download,
@@ -17,6 +18,7 @@ import {
 import { useAppStore } from '../../state/store'
 import { clockTime } from '../../utils/format'
 import { Logo } from '../common/Logo'
+import { useAudioStore } from '../../features/audio/audioStore'
 
 export function TopBar() {
   const project = useAppStore((s) => s.project)
@@ -34,6 +36,9 @@ export function TopBar() {
   const canRedo = useAppStore((s) => s.future.length > 0)
   const quality = useAppStore((s) => s.ui.quality)
   const snapshotCount = useAppStore((s) => s.project?.snapshots.length ?? 0)
+  const audioReact = useAppStore((s) => s.ui.audioReact)
+  const audioMode = useAudioStore((s) => s.mode)
+  const audioLive = audioReact && audioMode !== null
   const setQuality = useAppStore((s) => s.setQuality)
   const openModal = useAppStore((s) => s.openModal)
   const setUI = useAppStore((s) => s.setUI)
@@ -161,6 +166,18 @@ export function TopBar() {
           </select>
         </label>
 
+        <button
+          className={`btn btn-sm audio-trigger ${audioLive ? 'is-live' : ''}`}
+          onClick={() => openModal('audio')}
+          title={audioLive ? 'Music reactivity is live - open audio settings' : 'Music reactivity: react to music played on the computer'}
+          aria-label="Music reactivity"
+          data-testid="audio-btn"
+          data-live={audioLive ? 'true' : 'false'}
+        >
+          <AudioLines size={15} />
+          <span className="audio-btn-label">Music</span>
+          {audioLive ? <span className="audio-live-dot" /> : null}
+        </button>
         <button
           className="icon-btn snapshot-open-btn"
           onClick={() => openModal('snapshots')}

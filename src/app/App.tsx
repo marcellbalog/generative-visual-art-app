@@ -13,6 +13,7 @@ import { ExportDialog } from '../components/dialogs/ExportDialog'
 import { VariationsDialog } from '../components/dialogs/VariationsDialog'
 import { SnapshotsDialog } from '../components/dialogs/SnapshotsDialog'
 import { SettingsDialog } from '../components/dialogs/SettingsDialog'
+import { AudioDialog } from '../components/dialogs/AudioDialog'
 
 function Splash() {
   return (
@@ -135,6 +136,7 @@ export function App() {
       {modal === 'variations' ? <VariationsDialog /> : null}
       {modal === 'snapshots' ? <SnapshotsDialog /> : null}
       {modal === 'settings' ? <SettingsDialog /> : null}
+      {modal === 'audio' ? <AudioDialog /> : null}
     </div>
   )
 }

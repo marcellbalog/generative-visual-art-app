@@ -59,6 +59,7 @@ interface AiState {
   bridgeError: string | null
   models: ModelOption[]
   selectedModel: string
+  selectedVariant: string
   connectionOpen: boolean
   serverUrlInput: string
   passwordInput: string
@@ -80,6 +81,7 @@ interface AiState {
   saveConnection: (opts?: { clearPassword?: boolean }) => Promise<void>
   setField: (patch: Partial<Pick<AiState, 'serverUrlInput' | 'passwordInput' | 'prompt' | 'connectionOpen'>>) => void
   setModel: (key: string) => void
+  setVariant: (variant: string) => void
   setMode: (mode: AiMode) => void
   submit: () => Promise<void>
   cancel: () => Promise<void>
@@ -127,12 +129,13 @@ export const useAiStore = create<AiState>()((set, get) => {
     })()
   }
 
-  const toModelPayload = (): { providerID: string; modelID: string } | undefined => {
+  const toModelPayload = (): { providerID: string; modelID: string; variant?: string } | undefined => {
     const sel = get().selectedModel
     if (!sel) return undefined
     const [providerID, modelID] = sel.split('|')
     if (!providerID || !modelID) return undefined
-    return { providerID, modelID }
+    const variant = get().selectedVariant
+    return variant && variant !== 'default' ? { providerID, modelID, variant } : { providerID, modelID }
   }
 
   return {
@@ -142,6 +145,7 @@ export const useAiStore = create<AiState>()((set, get) => {
     bridgeError: null,
     models: [],
     selectedModel: '',
+    selectedVariant: '',
     connectionOpen: false,
     serverUrlInput: '',
     passwordInput: '',
@@ -208,7 +212,9 @@ export const useAiStore = create<AiState>()((set, get) => {
               text:
                 status.mode === 'mock'
                   ? 'Mock provider is active (development only — responses are simulated).'
-                  : `Connected to ${status.serverUrl}. ${status.defaultModel ? `Default model: ${status.defaultModel.label}.` : 'No default model reported — pick one below.'}`,
+                  : status.backend === 'service' || (status.source ?? '').startsWith('service')
+                    ? `Connected to the OpenCode app${status.version ? ` (v${status.version})` : ''}. ${status.defaultModel ? `Default model: ${status.defaultModel.label}.` : 'No default model reported — pick one below.'}`
+                    : `Connected to ${status.serverUrl}. ${status.defaultModel ? `Default model: ${status.defaultModel.label}.` : 'No default model reported — pick one below.'}`,
             },
           })
         } else {
@@ -241,7 +247,9 @@ export const useAiStore = create<AiState>()((set, get) => {
 
     setField: (patch) => set((s) => ({ ...s, ...patch })),
 
-    setModel: (key) => set({ selectedModel: key }),
+    setModel: (key) => set({ selectedModel: key, selectedVariant: '' }),
+
+    setVariant: (variant) => set({ selectedVariant: variant }),
 
     setMode: (mode) => {
       const st = get()

@@ -9,6 +9,7 @@ import { HAZE_FRAG, PARTICLE_FRAG, PARTICLE_VERT } from '../../effects/glsl/part
 import { getPreset, getPresetShader, requirePreset } from '../../effects/registry'
 import { buildParticleGeometry } from './particleGeometry'
 import { clamp } from '../../utils/rng'
+import { audioBus, scaleAudioFrame, ZERO_AUDIO_FRAME, type AudioFrame } from '../../features/audio/audioBus'
 import {
   BG_FRAG,
   COMPOSITE_FRAG,
@@ -43,6 +44,8 @@ export interface RendererStateInput {
   compareRecipe: EffectRecipe | null
   quality: PreviewQuality
   interactionEnabled: boolean
+  audioReact: boolean
+  audioIntensity: number
 }
 
 export interface RendererCallbacks {
@@ -140,6 +143,10 @@ export class ArtRenderer {
   private quality: PreviewQuality = 'balanced'
   private exactSize = false
   private interactionEnabled = true
+  private audioReact = false
+  private audioIntensity = 1
+  private audioFrozen = false
+  private frozenAudio: AudioFrame = ZERO_AUDIO_FRAME
   private renderSettings: RenderSettings | null = null
 
   private bufW = 2
@@ -272,6 +279,9 @@ export class ArtRenderer {
         uGrain: { value: 0.035 },
         uPhase: { value: 0 },
         uFrame: { value: 0 },
+        uAudioLevel: { value: 0 },
+        uAudioBass: { value: 0 },
+        uAudioHigh: { value: 0 },
       },
       vertexShader: QUAD_VERT,
       fragmentShader: FINAL_FRAG,
@@ -365,6 +375,9 @@ export class ArtRenderer {
       this.presenceCur += (this.presenceTarget - this.presenceCur) * (1 - Math.exp(-dt * 7))
       this.dirty = true
     }
+
+    // Music reactivity: keep rendering while a live audio source is connected and enabled.
+    if (this.audioReact && audioBus.active) this.dirty = true
 
     // Decay click pulse.
     if (this.pulse.active) {
@@ -465,6 +478,12 @@ export class ArtRenderer {
   applyState(input: RendererStateInput) {
     if (input.quality !== this.quality) this.setQuality(input.quality)
     this.interactionEnabled = input.interactionEnabled
+    if (this.audioReact !== input.audioReact || this.audioIntensity !== input.audioIntensity) {
+      this.dirty = true
+    }
+    this.audioReact = input.audioReact
+    this.audioIntensity = input.audioIntensity
+    this.audioFrozen = false
     this.compareActive = input.compareRecipe !== null
     const anim = input.recipe.animation
     this.playing = anim.playing
@@ -486,12 +505,18 @@ export class ArtRenderer {
   }
 
   /** Render one deterministic still of a recipe at the given phase (offscreen usage). */
-  renderStill(recipe: EffectRecipe, phase: number, opts: { width: number; height: number; quality?: PreviewQuality }) {
+  renderStill(
+    recipe: EffectRecipe,
+    phase: number,
+    opts: { width: number; height: number; quality?: PreviewQuality; audio?: AudioFrame | null },
+  ) {
     if (opts.quality && opts.quality !== this.quality) {
       this.quality = opts.quality
     }
     this.exactSize = true
     this.setExactBufferSize(opts.width, opts.height)
+    this.audioFrozen = true
+    this.frozenAudio = opts.audio ?? ZERO_AUDIO_FRAME
     this.compareActive = false
     this.interactionEnabled = false
     this.pointerCur.set(0.5, 0.5)
@@ -585,6 +610,12 @@ export class ArtRenderer {
       gWarp: { value: 0 },
       gPalette: { value: paletteUniform([]).value },
       gPaletteCount: { value: 3 },
+      gAudioBass: { value: 0 },
+      gAudioMid: { value: 0 },
+      gAudioHigh: { value: 0 },
+      gAudioLevel: { value: 0 },
+      gAudioBeat: { value: 0 },
+      gAudioFlux: { value: 0 },
     }
     for (const d of preset.params) {
       if (d.key === 'palette' || d.key === 'paletteId') continue
@@ -631,6 +662,12 @@ export class ArtRenderer {
       gSeed: { value: layer.seed },
       gPalette: { value: pal.value },
       gPaletteCount: { value: pal.count },
+      gAudioBass: { value: 0 },
+      gAudioMid: { value: 0 },
+      gAudioHigh: { value: 0 },
+      gAudioLevel: { value: 0 },
+      gAudioBeat: { value: 0 },
+      gAudioFlux: { value: 0 },
       u_trailSegments: { value: segments },
       u_trail: { value: 0.6 },
       u_flow: { value: 1 },
@@ -667,6 +704,8 @@ export class ArtRenderer {
         gAspect: { value: 1 },
         u_haze: { value: 0.55 },
         u_structure: { value: 0.82 },
+        gAudioBass: { value: 0 },
+        gAudioLevel: { value: 0 },
         gPalette: { value: pal.value },
         gPaletteCount: { value: pal.count },
       },
@@ -751,6 +790,12 @@ export class ArtRenderer {
     this.renderer.render(this.quadScene, this.camera)
   }
 
+  private resolveAudio(): AudioFrame {
+    if (this.audioFrozen) return this.frozenAudio
+    if (!this.audioReact || !audioBus.active) return ZERO_AUDIO_FRAME
+    return scaleAudioFrame(audioBus.frame, this.audioIntensity)
+  }
+
   private renderCurrent() {
     const recipe = this.displayRecipe
     if (!recipe || this.contextLost) return
@@ -763,6 +808,7 @@ export class ArtRenderer {
     const pulseDesignY = (this.pulse.v - 0.5) * s
     const inter = this.interactionEnabled ? this.presenceCur : 0
     const pulseVal = this.interactionEnabled && this.pulse.active ? Math.max(0, 1 - this.pulse.age / PULSE_LIFE) : 0
+    const audio = this.resolveAudio()
 
     // 1. Backdrop
     this.bgMat.uniforms.gAspect.value = aspect
@@ -788,6 +834,12 @@ export class ArtRenderer {
         u.gPulsePos.value.set(pulseDesignX, pulseDesignY)
         u.gZoom.value = rs.zoom
         u.gWarp.value = rs.warp
+        u.gAudioBass.value = audio.bass
+        u.gAudioMid.value = audio.mid
+        u.gAudioHigh.value = audio.high
+        u.gAudioLevel.value = audio.level
+        u.gAudioBeat.value = audio.beat
+        u.gAudioFlux.value = audio.flux
         this.drawQuad(rt.material, this.rtLayer)
       } else {
         const u = rt.material.uniforms
@@ -798,9 +850,17 @@ export class ArtRenderer {
         u.gInteraction.value = inter
         u.gPulse.value = pulseVal
         u.gPulsePos.value.set(pulseDesignX, pulseDesignY)
+        u.gAudioBass.value = audio.bass
+        u.gAudioMid.value = audio.mid
+        u.gAudioHigh.value = audio.high
+        u.gAudioLevel.value = audio.level
+        u.gAudioBeat.value = audio.beat
+        u.gAudioFlux.value = audio.flux
         const hu = rt.hazeMaterial.uniforms
         hu.gPhase.value = this.phase
         hu.gAspect.value = aspect
+        hu.gAudioBass.value = audio.bass
+        hu.gAudioLevel.value = audio.level
 
         this.renderer.setRenderTarget(this.rtLayer)
         this.renderer.setClearColor(0x000000, 0)
@@ -834,8 +894,13 @@ export class ArtRenderer {
     this.displayMat.uniforms.tComp.value = current.texture
     this.finalPass.uniforms.uPhase.value = this.phase
     this.finalPass.uniforms.uFrame.value = 0
+    this.finalPass.uniforms.uAudioLevel.value = audio.level
+    this.finalPass.uniforms.uAudioBass.value = audio.bass
+    this.finalPass.uniforms.uAudioHigh.value = audio.high
     const profile = QUALITY_PROFILES[this.quality]
     this.bloomPass.enabled = profile.bloom && rs.bloom > 0.001
+    // Beats and bass briefly open up the bloom for a musical, never washed-out, glow.
+    this.bloomPass.strength = rs.bloom * (1.0 + audio.beat * 0.45 + audio.bass * 0.2 + audio.level * 0.1)
     this.composer.render()
   }
 

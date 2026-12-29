@@ -150,8 +150,10 @@ export function SettingsDialog() {
         </h3>
         <p className="field-hint">
           LumaForge v1.0 — a local-first generative visual art studio. Real-time WebGL 2 rendering with Three.js, nine
-          procedural presets across four effect families, deterministic seeds, IndexedDB persistence and optional OpenCode
-          creative assistance through a local bridge. Your artwork and project files never leave this machine.
+          procedural presets across four effect families, deterministic seeds, music-reactive animation (computer audio,
+          audio inputs, local files or a built-in demo loop), IndexedDB persistence and optional OpenCode creative
+          assistance (auto-discovers the OpenCode app&apos;s local service, or connects to a manual local server) through a
+          local bridge. Your artwork and project files never leave this machine.
         </p>
         <div className="settings-note">
           <AlertTriangle size={13} />

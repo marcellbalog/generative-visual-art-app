@@ -39,6 +39,15 @@ import {
   mockModifyRecipe,
   mockVariations,
 } from './mock.js'
+import {
+  discoverLocalService,
+  friendlyOpenCodeError,
+  mapServiceModels,
+  OPENCODE_NOT_RUNNING,
+  serviceProviderLabel,
+  type LocalServiceConnection,
+  type RawServiceModel,
+} from './localservice.js'
 
 export type AssistantMode = 'opencode' | 'mock'
 export type ConnectionStateName = 'connected' | 'needs-password' | 'not-running' | 'unreachable' | 'mock' | 'error'
@@ -47,7 +56,24 @@ export interface ModelOption {
   providerID: string
   modelID: string
   label: string
+  /** Provider/group label shown in the model picker. */
   providerName: string
+  /** Optional tags (free, beta, API credits...) supplied by the local OpenCode service. */
+  tags?: string[]
+  /** Effort / reasoning variants exposed by the model, if any. */
+  variants?: string[]
+  defaultVariant?: string
+  status?: string
+}
+
+type ModelRequest = { providerID: string; modelID: string; variant?: string }
+
+interface ServiceSnapshot {
+  conn: LocalServiceConnection
+  version: string | null
+  models: ModelOption[]
+  defaultModel: ModelOption | null
+  at: number
 }
 
 export interface ProviderStatus {
@@ -62,6 +88,9 @@ export interface ProviderStatus {
   configuredUrl: string | null
   defaultModel: ModelOption | null
   probed: string[]
+  /** Backend that answered: the OpenCode app's local service, a manual SDK server, or the mock provider. */
+  backend?: 'service' | 'server' | 'mock'
+  version?: string | null
 }
 
 export interface AiContext {
@@ -74,7 +103,7 @@ export interface GenerateRecipeRequest {
   prompt: string
   catalog: unknown
   context?: AiContext
-  model?: { providerID: string; modelID: string }
+  model?: ModelRequest
   requestId?: string
   signal?: AbortSignal
 }
@@ -92,7 +121,7 @@ export interface ExplainRequest {
   prompt?: string
   catalog: unknown
   context?: AiContext
-  model?: { providerID: string; modelID: string }
+  model?: ModelRequest
   requestId?: string
   signal?: AbortSignal
 }
@@ -218,6 +247,8 @@ export class OpenCodeAssistantService {
   private cachedAt = 0
   private modelsCache: { models: ModelOption[]; defaultModel: ModelOption | null } = { models: [], defaultModel: null }
   private active = new Map<string, { controller: AbortController; client: OpencodeClient; sessionId: string; cancelled: boolean; timedOut: boolean }>()
+  private activeService = new Map<string, { controller: AbortController; cancelled: boolean; timedOut: boolean }>()
+  private serviceState: ServiceSnapshot | null = null
 
   constructor() {
     const envMode = (process.env.LUMAFORGE_AI_MODE ?? '').trim().toLowerCase()
@@ -431,6 +462,74 @@ export class OpenCodeAssistantService {
       configuredUrl: this.config.serverUrl ?? null,
       defaultModel: conn.defaultModel,
       probed: conn.probed,
+      backend: this.mode === 'mock' ? 'mock' : 'server',
+      version: null,
+    }
+  }
+
+  // ------------------------------------------------------------------ local OpenCode app service (@opencode/client)
+
+  /**
+   * Try the OpenCode desktop app's background service (via Service.discover).
+   * Returns null when no local service is registered/reachable.
+   */
+  private async getServiceConnection(force = false): Promise<ServiceSnapshot | null> {
+    if (process.env.LUMAFORGE_DISABLE_LOCAL_SERVICE === '1') return null
+    const now = Date.now()
+    if (!force && this.serviceState && now - this.serviceState.at < 1800) return this.serviceState
+    const conn = await discoverLocalService()
+    if (!conn) {
+      this.serviceState = null
+      return null
+    }
+    try {
+      const info = await conn.client.server.info({ signal: AbortSignal.timeout(3000) })
+      let rawModels: RawServiceModel[] = []
+      try {
+        const list = await conn.client.model.list({ types: ['chat'] }, { signal: AbortSignal.timeout(8000) })
+        const data = (list as { data?: unknown } | null)?.data
+        if (Array.isArray(data)) rawModels = data as RawServiceModel[]
+      } catch {
+        rawModels = []
+      }
+      let rawDefault: RawServiceModel | null = null
+      try {
+        const def = await conn.client.model.default(undefined, { signal: AbortSignal.timeout(8000) })
+        const data = (def as { data?: unknown } | null)?.data
+        if (data && typeof data === 'object') rawDefault = data as RawServiceModel
+      } catch {
+        rawDefault = null
+      }
+      const mapped = mapServiceModels(rawModels, rawDefault)
+      this.serviceState = {
+        conn,
+        version: typeof info?.version === 'string' ? info.version : null,
+        models: mapped.models,
+        defaultModel: mapped.defaultModel,
+        at: now,
+      }
+      return this.serviceState
+    } catch {
+      this.serviceState = null
+      return null
+    }
+  }
+
+  private serviceStatus(snap: ServiceSnapshot): ProviderStatus {
+    return {
+      mode: this.mode,
+      provider: 'opencode',
+      state: 'connected',
+      connected: true,
+      serverUrl: snap.conn.url,
+      source: 'service:opencode-app',
+      message: `Connected to your local OpenCode app${snap.version ? ` (v${snap.version})` : ''}.`,
+      hasPassword: false,
+      configuredUrl: this.config.serverUrl ?? null,
+      defaultModel: snap.defaultModel,
+      probed: [],
+      backend: 'service',
+      version: snap.version,
     }
   }
 
@@ -438,19 +537,54 @@ export class OpenCodeAssistantService {
     if (this.mode === 'mock') return this.toStatus(this.mockConnection())
     const now = Date.now()
     if (!force && this.cachedStatus && now - this.cachedAt < 1800) return this.cachedStatus
-    const conn = await this.connect(force)
-    const status = this.toStatus(conn)
+
+    // If the user explicitly configured a server URL, honour it first and only fall back to the
+    // OpenCode app's local service when that server is unreachable. Otherwise prefer the simple
+    // zero-configuration path: the OpenCode app's local service, then a manual `opencode serve`.
+    const explicitServer = !!(process.env.OPENCODE_SERVER_URL || this.config.serverUrl)
+    let status: ProviderStatus
+    if (explicitServer) {
+      const conn = await this.connect(force)
+      if (conn.state === 'connected') {
+        status = this.toStatus(conn)
+      } else {
+        const svc = await this.getServiceConnection(true)
+        status = svc ? this.serviceStatus(svc) : this.toStatus(conn)
+      }
+    } else {
+      const svc = await this.getServiceConnection(true)
+      if (svc) {
+        status = this.serviceStatus(svc)
+      } else {
+        const conn = await this.connect(force)
+        status = this.toStatus(conn)
+        if (status.state === 'not-running') {
+          status = {
+            ...status,
+            message: `${OPENCODE_NOT_RUNNING} You can also start a local server with \`opencode serve\` (default http://127.0.0.1:4096).`,
+          }
+        }
+      }
+    }
     this.cachedStatus = status
     this.cachedAt = Date.now()
     return status
   }
 
   async listModels(): Promise<{ models: ModelOption[]; defaultModel: ModelOption | null; status: ProviderStatus }> {
+    if (this.mode === 'mock') {
+      const mockConn = this.mockConnection()
+      return { models: mockConn.models, defaultModel: mockConn.defaultModel, status: this.toStatus(mockConn) }
+    }
+    const status = await this.getStatus(true)
+    if (status.connected && status.backend === 'service' && this.serviceState) {
+      return { models: this.serviceState.models, defaultModel: this.serviceState.defaultModel, status }
+    }
     const conn = await this.connect(false)
-    const status = this.toStatus(conn)
-    this.cachedStatus = status
+    const serverStatus = this.toStatus(conn)
+    this.cachedStatus = serverStatus
     this.cachedAt = Date.now()
-    return { models: conn.models, defaultModel: conn.defaultModel, status }
+    return { models: conn.models, defaultModel: conn.defaultModel, status: serverStatus }
   }
 
   // ------------------------------------------------------------------ generation
@@ -631,7 +765,205 @@ export class OpenCodeAssistantService {
     }
   }
 
+  // ------------------------------------------------------------------ local OpenCode app generation
+
+  private buildSystemPrompt(catalog: Catalog): string {
+    return `${AI_SYSTEM_PROMPT}\n\nCATALOG:\n${catalogSummary(catalog)}`
+  }
+
+  private resolveServiceModel(snap: ServiceSnapshot, requested?: ModelRequest): (ModelOption & { variant?: string }) | null {
+    if (
+      requested &&
+      typeof requested.providerID === 'string' &&
+      typeof requested.modelID === 'string' &&
+      requested.providerID &&
+      requested.modelID
+    ) {
+      const known = snap.models.find((m) => m.providerID === requested.providerID && m.modelID === requested.modelID)
+      const base: ModelOption = known ?? {
+        providerID: requested.providerID,
+        modelID: requested.modelID,
+        label: requested.modelID,
+        providerName: serviceProviderLabel(requested.providerID),
+      }
+      const variant =
+        typeof requested.variant === 'string' && requested.variant.trim() && requested.variant !== 'default'
+          ? requested.variant.trim()
+          : undefined
+      return variant ? { ...base, variant } : base
+    }
+    const def = snap.defaultModel ?? snap.models[0] ?? null
+    return def ? { ...def } : null
+  }
+
+  private stripVariant(model: ModelOption & { variant?: string }): ModelOption {
+    const { variant: _variant, ...rest } = model
+    return rest
+  }
+
+  /**
+   * Decide which backend should serve this request: the OpenCode app's local service
+   * (simple zero-config path) or a manual/local `opencode serve` instance (SDK path).
+   */
+  private async resolveBackend(): Promise<{ service: ServiceSnapshot | null; server: ConnectionResult | null }> {
+    const explicitServer = !!(process.env.OPENCODE_SERVER_URL || this.config.serverUrl)
+    if (explicitServer) {
+      const server = await this.connect(false)
+      if (server.state === 'connected') return { service: null, server }
+      const service = await this.getServiceConnection(true)
+      return { service, server: service ? null : server }
+    }
+    const service = await this.getServiceConnection(false)
+    if (service) return { service, server: null }
+    const server = await this.connect(false)
+    return { service: null, server }
+  }
+
+  /** One-shot stateless generation through the local OpenCode service (no session, no tools). */
+  private async callServiceText(
+    snap: ServiceSnapshot,
+    promptText: string,
+    model: ModelOption & { variant?: string },
+    requestId: string,
+    externalSignal?: AbortSignal,
+  ): Promise<string> {
+    const controller = new AbortController()
+    const active = { controller, cancelled: false, timedOut: false }
+    this.activeService.set(requestId, active)
+    const onExternalAbort = () => {
+      active.cancelled = true
+      try {
+        controller.abort()
+      } catch {
+        // ignore
+      }
+    }
+    if (externalSignal) {
+      if (externalSignal.aborted) onExternalAbort()
+      else externalSignal.addEventListener('abort', onExternalAbort, { once: true })
+    }
+    const timer = setTimeout(() => {
+      active.timedOut = true
+      try {
+        controller.abort()
+      } catch {
+        // ignore
+      }
+    }, REQUEST_TIMEOUT_MS)
+    try {
+      const ref: { providerID: string; id: string; variant?: string } = { providerID: model.providerID, id: model.modelID }
+      if (model.variant && model.variant !== 'default') ref.variant = model.variant
+      const res = await snap.conn.client.experimental.generate.text(
+        { prompt: promptText, model: ref },
+        { signal: controller.signal },
+      )
+      const text = String((res as { text?: unknown } | null)?.text ?? '').trim()
+      if (!text) throw new BridgeError('The model returned no text content.', 502)
+      return text
+    } catch (err) {
+      if (err instanceof BridgeError) throw err
+      if (active.timedOut) {
+        throw new BridgeError(
+          `The OpenCode request timed out after ${Math.round(REQUEST_TIMEOUT_MS / 1000)}s. Try a shorter prompt or a faster model.`,
+          504,
+        )
+      }
+      if (active.cancelled || controller.signal.aborted) throw new BridgeError('Generation cancelled.', 499)
+      throw new BridgeError(friendlyOpenCodeError(err), 502)
+    } finally {
+      clearTimeout(timer)
+      externalSignal?.removeEventListener('abort', onExternalAbort)
+      this.activeService.delete(requestId)
+    }
+  }
+
+  private async generateViaService(
+    snap: ServiceSnapshot,
+    input: GenerateRecipeRequest,
+    catalog: Catalog,
+    prompt: string,
+    context: AiContext,
+  ): Promise<GenerateRecipeResponse> {
+    const chosen = this.resolveServiceModel(snap, input.model)
+    if (!chosen) {
+      throw new BridgeError(
+        'The local OpenCode app reported no chat models. Make sure you are signed in to OpenCode and a model is enabled, then try again.',
+        503,
+      )
+    }
+    const ctxRecipe = this.parseContextRecipe(context.recipe)
+    const userPrompt =
+      input.mode === 'variation'
+        ? variationPrompt(prompt, catalog, ctxRecipe)
+        : input.mode === 'create'
+          ? createPrompt(prompt, catalog, false)
+          : modifyPrompt(prompt, catalog, ctxRecipe, context.selectedLayerId)
+    const basePrompt = `${this.buildSystemPrompt(catalog)}\n\n${userPrompt}`
+    const requestId = input.requestId || randomUUID()
+    let lastError = ''
+    let previousReply = ''
+    for (let attempt = 0; attempt < 2; attempt++) {
+      // generate.text is stateless, so a repair attempt repeats the original prompt + the rejected reply.
+      const text = await this.callServiceText(
+        snap,
+        attempt === 0
+          ? basePrompt
+          : `${basePrompt}\n\n---\nYour previous reply could not be used: ${lastError}\nPrevious reply (truncated):\n${previousReply.slice(0, 1500)}\nReply again with ONLY the corrected JSON object in the requested shape. Do not add commentary.`,
+        chosen,
+        requestId,
+        input.signal,
+      )
+      previousReply = text
+      const json = extractJsonObject(text)
+      if (!json.ok) {
+        lastError = json.error
+        continue
+      }
+      const validated = this.validateEnvelope(input.mode, json.value, catalog, context)
+      if (validated.ok) {
+        return { mode: input.mode, result: validated.result, provider: 'opencode', model: this.stripVariant(chosen), simulated: false }
+      }
+      lastError = validated.error
+    }
+    throw new BridgeError(
+      input.mode === 'variation'
+        ? `The model returned invalid variations: ${lastError}`
+        : `The model returned an invalid ${input.mode === 'modify' ? 'modification' : 'recipe'}: ${lastError}`,
+      422,
+    )
+  }
+
+  private async explainViaService(
+    snap: ServiceSnapshot,
+    input: ExplainRequest,
+    catalog: Catalog,
+    prompt: string,
+    context: AiContext,
+  ): Promise<ExplainResponse> {
+    const chosen = this.resolveServiceModel(snap, input.model)
+    if (!chosen) {
+      throw new BridgeError(
+        'The local OpenCode app reported no chat models. Make sure you are signed in to OpenCode and a model is enabled, then try again.',
+        503,
+      )
+    }
+    const system = `${this.buildSystemPrompt(catalog)}\n\nFor this request respond in concise plain text only (no JSON, no code).`
+    const userPrompt = explainPrompt(input.mode, prompt, this.parseContextRecipe(context.recipe))
+    const text = await this.callServiceText(snap, `${system}\n\n${userPrompt}`, chosen, input.requestId || randomUUID(), input.signal)
+    return { text, provider: 'opencode', model: this.stripVariant(chosen), simulated: false }
+  }
+
   cancel(requestId: string): boolean {
+    const serviceEntry = this.activeService.get(requestId)
+    if (serviceEntry) {
+      serviceEntry.cancelled = true
+      try {
+        serviceEntry.controller.abort()
+      } catch {
+        // ignore
+      }
+      return true
+    }
     const entry = this.active.get(requestId)
     if (!entry) return false
     entry.cancelled = true
@@ -667,6 +999,14 @@ export class OpenCodeAssistantService {
 
     if (input.mode === 'modify' && !this.parseContextRecipe(context.recipe)) {
       throw new BridgeError('Modify requests require the current composition context.', 400)
+    }
+
+    const backend = await this.resolveBackend()
+    if (backend.service) {
+      return await this.generateViaService(backend.service, input, catalog, prompt, context)
+    }
+    if (!backend.server || !backend.server.client || backend.server.state !== 'connected') {
+      throw new BridgeError(backend.server?.message ?? OPENCODE_NOT_RUNNING, 503)
     }
 
     if (input.mode === 'variation') {
@@ -743,6 +1083,13 @@ export class OpenCodeAssistantService {
         model: { providerID: 'mock', modelID: 'mock-creative', label: 'Mock Creative (development)', providerName: 'Mock' },
         simulated: true,
       }
+    }
+    const backend = await this.resolveBackend()
+    if (backend.service) {
+      return await this.explainViaService(backend.service, input, catalog, prompt, context)
+    }
+    if (!backend.server || !backend.server.client || backend.server.state !== 'connected') {
+      throw new BridgeError(backend.server?.message ?? OPENCODE_NOT_RUNNING, 503)
     }
     const userPrompt = explainPrompt(input.mode, prompt, this.parseContextRecipe(context.recipe))
     const { value, model } = await this.withSession(input, async (client, sessionId, requestId, mdl) => {

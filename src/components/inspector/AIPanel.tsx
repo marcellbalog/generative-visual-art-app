@@ -18,7 +18,7 @@ import {
 import { useAppStore, selectSelectedLayer } from '../../state/store'
 import { useAiStore, type AiDraft, type AiMode } from '../../features/ai/aiStore'
 import { getPreset } from '../../effects/registry'
-import type { ProviderStatus } from '../../features/ai/types'
+import type { ModelOption, ProviderStatus } from '../../features/ai/types'
 
 const MODES: { mode: AiMode; label: string; short: string }[] = [
   { mode: 'create', label: 'Create', short: 'Create' },
@@ -62,6 +62,13 @@ function statusPresentation(ai: ReturnType<typeof useAiStore.getState>) {
     case 'mock':
       return { tone: 'amber', title: 'Mock provider (development only)', detail: s.message }
     case 'connected':
+      if (s.backend === 'service' || (s.source ?? '').startsWith('service')) {
+        return {
+          tone: 'green',
+          title: 'OpenCode connected',
+          detail: `Local OpenCode app${s.version ? ` v${s.version}` : ''}${s.defaultModel ? ` · default model ${s.defaultModel.label}` : ''}`,
+        }
+      }
       return {
         tone: 'green',
         title: 'OpenCode connected',
@@ -77,14 +84,36 @@ function statusPresentation(ai: ReturnType<typeof useAiStore.getState>) {
   }
 }
 
+function groupModels(models: ModelOption[]): { providerName: string; models: ModelOption[] }[] {
+  const map = new Map<string, ModelOption[]>()
+  for (const m of models) {
+    const key = m.providerName || m.providerID
+    if (!map.has(key)) map.set(key, [])
+    map.get(key)!.push(m)
+  }
+  return Array.from(map.entries()).map(([providerName, list]) => ({
+    providerName,
+    models: [...list].sort((a, b) => String(a.label).localeCompare(String(b.label))),
+  }))
+}
+
+function modelOptionText(m: ModelOption): string {
+  return `${m.label}${m.tags && m.tags.length > 0 ? ` · ${m.tags.join(', ')}` : ''}`
+}
+
 function ConnectionCard() {
   const ai = useAiStore()
   const info = statusPresentation(ai)
   const s = ai.status
   const connected = !!s?.connected
   const isMock = s?.mode === 'mock'
+  const isService = !!s && (s.backend === 'service' || (s.source ?? '').startsWith('service'))
   const [manualProvider, setManualProvider] = useState('')
   const [manualModel, setManualModel] = useState('')
+
+  const selectedModel = ai.models.find((m) => `${m.providerID}|${m.modelID}` === ai.selectedModel) ?? null
+  const variants = selectedModel?.variants ?? []
+  const groups = groupModels(ai.models)
 
   return (
     <section className="ai-status-card" data-testid="ai-status-card">
@@ -123,16 +152,19 @@ function ConnectionCard() {
 
       {!connected && !isMock && ai.bridgeReachable && s ? (
         <div className="ai-inline-help">
-          <p className="ai-help-title">Connect a local OpenCode server</p>
+          <p className="ai-help-title">Connect OpenCode</p>
           <ol className="ai-steps">
             <li>
-              In a terminal, start a server: <code>opencode serve</code> (default <code>http://127.0.0.1:4096</code>).
+              <strong>Recommended:</strong> open the <strong>OpenCode app</strong> on this computer and sign in. LumaForge
+              discovers its local service automatically and borrows your models and account.
             </li>
             <li>
-              If it requires authentication, start it with <code>OPENCODE_SERVER_PASSWORD</code> and enter the same
-              password under Connection settings below.
+              Press <strong>Test connection</strong> (or the refresh icon above).
             </li>
-            <li>Press Test connection. LumaForge discovers the server through the official OpenCode SDK and verifies it.</li>
+            <li>
+              Manual alternative: run <code>opencode serve</code> in a terminal and, if it uses a password, enter its URL
+              and password under <em>Connection &amp; model</em>.
+            </li>
           </ol>
           <p className="muted">
             All presets, editing, variations, layers, saves and exports work without AI. Nothing is sent anywhere until
@@ -150,11 +182,21 @@ function ConnectionCard() {
         {ai.connectionOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
         <Plug size={13} /> Connection &amp; model
         <span className="ai-disclosure-spacer" />
-        {ai.selectedModel && connected ? <span className="ai-model-pill">{ai.models.find((m) => `${m.providerID}|${m.modelID}` === ai.selectedModel)?.label ?? ai.selectedModel}</span> : null}
+        {ai.selectedModel && connected ? <span className="ai-model-pill">{selectedModel ? modelOptionText(selectedModel) : ai.selectedModel}</span> : null}
       </button>
 
       {ai.connectionOpen ? (
         <div className="ai-connection-body">
+          {isService && connected ? (
+            <div className="ai-service-note" data-testid="ai-service-note">
+              <Check size={13} />
+              <span>
+                Using the OpenCode app&apos;s local service — no URL or password needed. Requests are one-shot generations
+                (no sessions, no tools, no chat history).
+              </span>
+            </div>
+          ) : null}
+
           <label className="field-label" htmlFor="ai-model-select">
             Model
           </label>
@@ -168,10 +210,14 @@ function ConnectionCard() {
               data-testid="ai-model-select"
             >
               {ai.models.length === 0 ? <option value="">{connected ? 'No models reported' : 'Connect to list models'}</option> : null}
-              {ai.models.map((m) => (
-                <option key={`${m.providerID}|${m.modelID}`} value={`${m.providerID}|${m.modelID}`}>
-                  {m.label}
-                </option>
+              {groups.map((g) => (
+                <optgroup key={g.providerName} label={g.providerName}>
+                  {g.models.map((m) => (
+                    <option key={`${m.providerID}|${m.modelID}`} value={`${m.providerID}|${m.modelID}`}>
+                      {modelOptionText(m)}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
             <button
@@ -184,9 +230,30 @@ function ConnectionCard() {
               <RefreshCw size={13} />
             </button>
           </div>
+          {variants.length > 0 ? (
+            <>
+              <label className="field-label" htmlFor="ai-variant-select">
+                Effort / variant
+              </label>
+              <select
+                id="ai-variant-select"
+                className="select-input ai-variant-select"
+                value={variants.includes(ai.selectedVariant) ? ai.selectedVariant : ''}
+                onChange={(e) => ai.setVariant(e.target.value)}
+                data-testid="ai-variant-select"
+              >
+                <option value="">Default</option>
+                {variants.map((v) => (
+                  <option key={v} value={v}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : null}
           {connected && ai.models.length === 0 && !isMock ? (
             <div className="ai-manual-model">
-              <p className="field-hint">The server reported no models. Enter a provider and model ID manually (from your OpenCode configuration):</p>
+              <p className="field-hint">The service reported no models. Enter a provider and model ID manually (from your OpenCode configuration):</p>
               <div className="ai-manual-row">
                 <input className="text-input" placeholder="providerID" value={manualProvider} onChange={(e) => setManualProvider(e.target.value)} aria-label="Manual provider ID" />
                 <input className="text-input" placeholder="modelID" value={manualModel} onChange={(e) => setManualModel(e.target.value)} aria-label="Manual model ID" />
@@ -200,17 +267,23 @@ function ConnectionCard() {
               </div>
             </div>
           ) : null}
-          {!isMock ? <p className="field-hint">Model inventory comes from the connected OpenCode server.</p> : null}
+          {connected && !isMock ? (
+            <p className="field-hint">
+              {isService
+                ? 'Models come from your OpenCode app, grouped by provider. If a model fails with a billing or usage message, pick one from “OpenCode Go (subscription)”.'
+                : 'Model inventory comes from the connected OpenCode server.'}
+            </p>
+          ) : null}
 
           <div className="ai-connection-divider" />
 
           <label className="field-label" htmlFor="ai-server-url">
-            OpenCode server URL
+            Manual server URL <span className="muted">{isService ? '(optional — not needed while the OpenCode app is connected)' : '(optional)'}</span>
           </label>
           <input
             id="ai-server-url"
             className="text-input"
-            placeholder="Auto-discover (probes http://127.0.0.1:4096)"
+            placeholder="e.g. http://127.0.0.1:4096 — leave blank to auto-discover"
             value={ai.serverUrlInput}
             onChange={(e) => ai.setField({ serverUrlInput: e.target.value })}
             disabled={isMock}
@@ -218,7 +291,7 @@ function ConnectionCard() {
             data-testid="ai-server-url"
           />
           <label className="field-label" htmlFor="ai-server-password">
-            Server password {s?.hasPassword ? <span className="pill-ok">saved in bridge</span> : <span className="muted">(optional)</span>}
+            Server password {s?.hasPassword ? <span className="pill-ok">saved in bridge</span> : <span className="muted">(only for password-protected servers)</span>}
           </label>
           <input
             id="ai-server-password"
@@ -232,8 +305,8 @@ function ConnectionCard() {
             data-testid="ai-server-password"
           />
           <p className="field-hint">
-            The URL and password are held only in the local bridge's memory. They are never stored in projects, browser
-            storage, or returned to the browser.
+            The URL and password apply to a manually started <code>opencode serve</code> instance and are held only in the
+            local bridge&apos;s memory. They are never stored in projects, browser storage, or returned to the browser.
           </p>
           <div className="ai-connection-actions">
             <button
@@ -524,8 +597,8 @@ export function AIPanel() {
         <ShieldCheck size={13} />
         <span>
           Privacy: when you press Generate, your prompt and the relevant recipe context (layer settings, no files or
-          personal data) are sent through the local bridge to your configured OpenCode model provider. Nothing is sent
-          otherwise. API keys and server passwords never reach the browser.
+          personal data) are sent through the local bridge to your OpenCode app/service (or the OpenCode provider you
+          configured). Nothing is sent otherwise. API keys and server passwords never reach the browser.
         </span>
       </p>
     </div>

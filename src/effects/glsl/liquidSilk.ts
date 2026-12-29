@@ -13,6 +13,9 @@ float silkHeight(vec2 q, float ang, float sd) {
   float f = 0.3 * sin(qq.x * 1.7 * u_folds + w.y * 2.0 + 0.5 * sin(ang))
           * cos(qq.y * 1.35 * u_folds - w.x * 1.8 + 0.4 * cos(ang));
   f += 0.1 * sin(qq.x * 2.6 * u_folds - qq.y * 1.9 * u_folds + w.x * 2.2 + sin(ang + 1.0));
+  // Audio: bass sends low ripples across the liquid, highs add fine shimmer.
+  f += 0.1 * gAudioBass * sin(qq.x * 3.6 + qq.y * 2.4 + ang * 2.0 + w.x * 2.0);
+  f += 0.042 * gAudioHigh * sin(qq.x * 8.5 - qq.y * 6.5 + ang * 3.0 + w.y * 3.0);
   return (h * 1.2 + f) * u_depth;
 }
 
@@ -63,9 +66,9 @@ vec4 renderEffect(vec2 uv, vec2 p) {
 
   vec3 col = base * (0.1 + 0.96 * diff * diff);
   col += coolBounce * (0.2 + 0.35 * diff2) * (0.3 + 0.5 * (1.0 - hnorm)) * 0.66;
-  col += warm * sheen * 0.12 * u_chroma;
+  col += warm * sheen * (0.12 + 0.18 * gAudioMid) * u_chroma;
   col += base * 0.2 * smoothstep(0.05, 0.55, hC) * u_chroma;
-  col += mix(warm, white, 0.7) * spec1 * 0.7 * u_gloss;
+  col += mix(warm, white, 0.7) * spec1 * (0.7 + 0.5 * gAudioBeat + 0.28 * gAudioHigh) * u_gloss;
   col += mix(pal(0.68), white, 0.55) * spec2 * 0.22 * u_gloss;
   col += pal(0.68) * fres * 0.2;
 

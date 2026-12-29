@@ -3,6 +3,10 @@ export interface ModelOption {
   modelID: string
   label: string
   providerName: string
+  tags?: string[]
+  variants?: string[]
+  defaultVariant?: string
+  status?: string
 }
 
 export type ConnectionStateName = 'connected' | 'needs-password' | 'not-running' | 'unreachable' | 'mock' | 'error'
@@ -19,6 +23,8 @@ export interface ProviderStatus {
   configuredUrl: string | null
   defaultModel: ModelOption | null
   probed: string[]
+  backend?: 'service' | 'server' | 'mock'
+  version?: string | null
 }
 
 export interface AiConfigSummary {

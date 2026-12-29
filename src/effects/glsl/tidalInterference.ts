@@ -8,6 +8,8 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   vec2 ptr = toDesign(gPointer);
   float n = max(floor(u_sources + 0.5), 1.0);
   float r = length(p);
+  // Audio: bass stretches the waves (frequency modulation) for a breathing interference field.
+  float audioFreq = u_frequency * (1.0 + 0.13 * gAudioBass + 0.05 * gAudioMid);
 
   // Space gently breathes around the centre.
   float wa = u_warp * 0.16 * sin(r * 3.2 - ang + sd) * (0.35 + 0.65 * r);
@@ -22,20 +24,20 @@ vec4 renderEffect(vec2 uv, vec2 p) {
     float a = fi * TAU / n + 0.16 * sin(ang + fi * 0.8) + sd * 0.2;
     vec2 src = vec2(cos(a), sin(a)) * u_radius * (1.0 + 0.07 * sin(ang * 2.0 + fi));
     float d = length(q - src);
-    fieldA += cos(d * u_frequency - ang * 2.0 + fi * 1.9 + sd);
-    fieldB += sin(d * u_frequency * 0.62 + ang * 1.0 + fi * 2.3 - sd);
+    fieldA += cos(d * audioFreq - ang * 2.0 + fi * 1.9 + sd);
+    fieldB += sin(d * audioFreq * 0.62 + ang * 1.0 + fi * 2.3 - sd);
   }
   fieldA /= n;
   fieldB /= n;
 
   // Central circular wave.
-  fieldA += u_centerMix * cos(r * u_frequency * 1.18 - ang * 3.0 + sd);
-  fieldB += u_centerMix * 0.7 * sin(r * u_frequency * 0.72 + ang * 2.0 - sd);
+  fieldA += u_centerMix * cos(r * audioFreq * 1.18 - ang * 3.0 + sd);
+  fieldB += u_centerMix * 0.7 * sin(r * audioFreq * 0.72 + ang * 2.0 - sd);
 
   // Pointer behaves like an extra travelling wave source.
   float pd = length(p - ptr);
-  fieldA += cos(pd * u_frequency * 1.25 - ang * 4.0 + sd) * exp(-pd * 0.55) * gInteraction * 0.7;
-  fieldB += sin(pd * u_frequency * 0.8 + ang * 2.0) * exp(-pd * 0.45) * gInteraction * 0.45;
+  fieldA += cos(pd * audioFreq * 1.25 - ang * 4.0 + sd) * exp(-pd * 0.55) * gInteraction * 0.7;
+  fieldB += sin(pd * audioFreq * 0.8 + ang * 2.0) * exp(-pd * 0.45) * gInteraction * 0.45;
 
   float normA = 1.0 + u_centerMix * 0.9 + gInteraction * 0.35;
   fieldA /= normA;
@@ -71,13 +73,17 @@ vec4 renderEffect(vec2 uv, vec2 p) {
 
   // Glowing filaments.
   col += pal(0.48 + 0.26 * vB) * haloA * 0.2 * sharp;
-  col += pal(0.78 + 0.1 * v) * lineA * 0.6;
+  col += pal(0.78 + 0.1 * v) * lineA * (0.6 + 0.32 * gAudioHigh);
   col += mix(pal(0.95), vec3(1.0), 0.4) * smoothstep(wA * 0.36, 0.0, fA) * 0.34;
   col += pal(0.64) * haloB * 0.09;
   col += pal(0.76) * lineB * 0.15;
 
   // Quiet pool of light at the centre.
   col += pal(0.78) * exp(-r * 5.0) * 0.13;
+  // Audio beat ring expands across the tidal field.
+  float beatR = gAudioBeat * exp(-abs(r - (1.0 - gAudioBeat) * 1.05) * 8.0);
+  col += mix(pal(0.85), vec3(1.0), 0.3) * beatR * 0.5;
+  col += pal(0.8) * gAudioBeat * exp(-r * 3.2) * 0.22;
 
   // Interaction.
   col += mix(pal(0.8), vec3(1.0), 0.4) * exp(-pd * 5.0) * gInteraction * 0.14;

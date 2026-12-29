@@ -1,4 +1,5 @@
 import type { EffectRecipe, PreviewQuality } from '../../types'
+import type { AudioFrame } from '../../features/audio/audioBus'
 import { ArtRenderer } from '../renderer/ArtRenderer'
 
 let shared: ArtRenderer | null = null
@@ -37,10 +38,20 @@ export function renderThumbnail(
   return r.canvas.toDataURL('image/jpeg', 0.86)
 }
 
-/** Render a full-quality PNG still of a recipe at an exact pixel size. */
-export async function renderStillPng(recipe: EffectRecipe, width: number, height: number, phase: number): Promise<Blob> {
+/**
+ * Render a full-quality PNG still of a recipe at an exact pixel size.
+ * Pass `audio` to freeze the current music-reactivity state into the still
+ * (omitted for deterministic thumbnails/snapshots).
+ */
+export async function renderStillPng(
+  recipe: EffectRecipe,
+  width: number,
+  height: number,
+  phase: number,
+  audio?: AudioFrame | null,
+): Promise<Blob> {
   const r = getSharedRenderer()
-  r.renderStill(recipe, phase, { width, height, quality: 'high' })
+  r.renderStill(recipe, phase, { width, height, quality: 'high', audio: audio ?? null })
   return await new Promise<Blob>((resolve, reject) => {
     try {
       r.canvas.toBlob((blob) => {

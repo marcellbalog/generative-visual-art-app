@@ -80,11 +80,14 @@ In production mode the Node bridge serves the static `dist/` folder, so a single
 | `npm run build` | Typecheck, Vite client build, compile server to `dist-server/` |
 | `npm start` | Serve `dist/` + `/api` from the compiled bridge |
 | `npm run typecheck` | TypeScript check for client and server |
-| `npm test` | Vitest unit tests (46 tests) |
+| `npm test` | Vitest unit tests (65 tests) |
 | `npm run test:e2e` | Playwright core studio tests (self-contained; starts/stops servers) |
 | `npm run test:e2e:ai-mock` | AI + snapshots e2e against the mock provider (self-contained) |
-| `npm run test:e2e:opencode-fake` | Real OpenCode provider path against a protocol-compatible fake server |
+| `npm run test:e2e:opencode-fake` | Manual OpenCode server SDK path against a protocol-compatible fake server |
+| `npm run test:e2e:opencode-service` | Simple OpenCode app service path (`@opencode/client`) against a protocol-compatible fake desktop service |
 | `npm run fake-opencode` | Runs the fake OpenCode protocol server manually on `127.0.0.1:4096` |
+| `npm run fake-opencode-service` | Runs the fake OpenCode desktop service manually on `127.0.0.1:4097` (writes a registration file) |
+| `npx tsx scripts/check-real-opencode.ts` | Manual live check against a running bridge + the real OpenCode app service (uses a little model usage) |
 
 ---
 
@@ -103,7 +106,7 @@ In production mode the Node bridge serves the static `dist/` folder, so a single
 | **Organic Cells** | **Variations** |
 | ![Organic Cells](docs/screenshots/presets/organicCells.png) | ![Variations dialog](docs/screenshots/variations.png) |
 
-More: [Layers + particle overlay](docs/screenshots/layers-stack.png) · [Fullscreen preview](docs/screenshots/fullscreen.png) · [1280 × 720 layout](docs/screenshots/studio-1280x720.png)
+More: [Music reactivity dialog](docs/screenshots/music-reactivity.png) · [OpenCode app connection](docs/screenshots/ai-opencode-app.png) · [Layers + particle overlay](docs/screenshots/layers-stack.png) · [Fullscreen preview](docs/screenshots/fullscreen.png) · [1280 × 720 layout](docs/screenshots/studio-1280x720.png)
 
 All screenshots are real renders captured from the running app in headless Chrome (software WebGL). Animations are live; the screenshots simply freeze a moment.
 
@@ -118,6 +121,7 @@ All screenshots are real renders captured from the running app in headless Chrom
 - **Quality** setting (`Low` / `Balanced` / `High`, top bar + Settings) that changes real GPU cost: preview render scale, DPR cap, bloom on/off, particle count, trail segments and vector-field integration steps.
 - Canvas **pointer interaction** (toggle in Settings): move to bend light / pull particles / swell cells, click to emit a pulse ring. **Recentre & reset interaction** in Settings. Interaction is intentionally subtle and never chaotic.
 - **Safe guides** (rule-of-thirds + centre) — never included in exports.
+- **Music reactivity** — the top-bar **Music** button opens a dialog that makes the artwork react to music playing on the computer (system/tab audio, an audio input such as Stereo Mix, a local audio file, or a built-in demo loop). See [Music reactivity](#music-reactivity-audio-reactive-mode).
 - **Fullscreen preview** (`F` or the top-bar button): hides all chrome, shows a minimal transport that fades away when idle; `Esc` exits.
 
 ### Presets (9 across 4 visual systems)
@@ -185,63 +189,78 @@ Every preset has its own parameter schema, seed, duration, default curated palet
   - Uses the current playhead time; shows busy state, errors and a success result.
 - **WebM loop recording** *(experimental)*: records one full loop in real time at 1280 px long side via `MediaRecorder` + a dedicated offscreen renderer, with progress, cancel and download. Video-only (no audio), captured in real time at whatever frame rate the machine sustains. If the browser lacks canvas `MediaRecorder` support, the UI explains it and PNG export keeps working. Transparent export is not offered or claimed.
 
+
+### Music reactivity (audio-reactive mode)
+
+Play music on your computer and the artwork moves with it. Click **Music** in the top bar (music-note button) to open the Music reactivity dialog.
+
+**Sources** (all analysed locally with the Web Audio API — nothing is recorded, stored or uploaded)
+
+- **Computer audio (system / tab sound)** — uses the browser's screen-share picker with audio. Keep the browser's **Share system audio** (or **Share tab audio**) switch ON. The video track is stopped and discarded immediately; only sound is kept. Chrome/Edge on Windows can capture system audio (*Entire screen* + *Share system audio*) or a single tab playing music. Chrome on macOS cannot share system audio this way — use a loopback input or an audio file instead.
+- **Audio input** — pick any input device: **Stereo Mix** (enable it in Windows sound settings to loop the PC's output back in), a virtual loopback device (BlackHole / Loopback / VB-Cable), or a microphone.
+- **Audio file** — choose an MP3, WAV, OGG, M4A or FLAC file; it plays in-app with Play/Pause, restart and loop controls while driving the artwork.
+- **Built-in demo loop** — a synthesized 112 BPM groove (kick, snare, hats, bass, pad, sparkle arpeggio) generated in the browser so you can preview the reactivity instantly without sharing anything.
+
+**What reacts**
+
+- Master **Music reactive mode** switch and **Reactivity intensity** (0.2×–2×) live in the dialog. While a source is connected and reactivity is on, the artwork keeps reacting even if the transport is paused. The top-bar button shows a pulsing live dot while active.
+- Real-time analysis: five bands (bass 20–140 Hz, low 140–400 Hz, mid 400 Hz–2 kHz, high 2–8 kHz, air 8–16 kHz) with adaptive automatic gain, an overall loudness envelope, spectral flux and bass-onset beat detection. The dialog shows live meters for all of it, plus a beat indicator.
+- Global reactions: bass zoom pump, high-frequency shimmer, exposure lift, extra saturation on highs, beat flashes and bloom swelling.
+- Per-preset reactions: **Chromatic Current** pushes its streamlines and flashes hot cores/ripples; **Liquid Silk** ripples its height field and sparkles its gloss; **Nebula Bloom** swells its core and sends shockwaves through clouds/stars; **Aurora Veil** bends and brightens curtains with beat lighting on the hem; **Tidal Interference** frequency-modulates its waves and emits beat rings; **Kaleido Bloom** breathes its petals, flashes its jewel and sparkles beads; **Topographic Reverie** ripples contours and beat-lights peaks; **Organic Cells** pulse membranes/nuclei with tissue excitation waves; **Particle Constellation** pushes its orbits outward on bass, adds turbulence on highs, sizes heads with beats and brightens trails.
+- **PNG export** freezes the current audio state into the still when music reactivity is live (set at export time); thumbnails, variations and snapshots stay deterministic with no audio. **WebM loop recording** does not capture audio reactivity.
+
+**Browser / OS notes:** system-audio capture depends on the browser picker and OS (Chrome/Edge on Windows is the most capable; tab audio works broadly). The Audio input and Audio file sources work wherever Web Audio does. Microphones pick up room sound — use a lower intensity. Clicking **Stop audio** (or the browser's "Stop sharing" control) ends capture immediately.
+
+**Verification:** the audio DSP, built-in demo generator, Web Audio engine, dialog UI, all nine presets with live audio, paused-canvas reactivity, reactivity toggle, Stop, and WAV file decode/play/pause were verified in headless Chrome (`scripts/check-audio.mjs` plus the music reactivity test in `e2e/studio.spec.ts`). Actual OS-level system-audio sharing through the browser's screen-share picker cannot be automated headlessly, so that picker flow uses standard browser APIs but is not covered by automated tests.
+
 ---
 
 ## 4. AI creative assistant (OpenCode)
 
 The AI panel is an optional collaborator. Everything else works without it; when disconnected it explains exactly how to connect.
 
-### Implemented integration path
+### Two connection paths (simple path first)
 
-**Local OpenCode server via the official `@opencode-ai/sdk` client, proxied through a small Node bridge.** API keys and server passwords never reach the browser, never appear in frontend bundles and are never saved in projects.
+**1. OpenCode app local service (recommended, zero configuration) — `@opencode/client`**
+
+This is the same simple approach used by small local OpenCode apps such as Storymaker:
+
+- The bridge uses `Service.discover()` from `@opencode/client/service`, which reads the OpenCode service registration file (`~/.local/state/opencode/service.json`, or `$XDG_STATE_HOME/opencode/service.json`) and verifies the running service through `GET /api/info`.
+- Models are listed with `client.model.list({ types: ['chat'] })`; the default comes from `client.model.default()`. The picker groups them by provider just like the OpenCode app: **OpenCode Go (subscription)** vs **OpenCode API (credits / free — not Go)**, with tags such as `free`, `beta`, `API credits`. Disabled and deprecated models are hidden. If the selected model exposes effort/reasoning variants, an **Effort / variant** picker appears.
+- Generations are single stateless calls: `client.experimental.generate.text({ prompt, model: { providerID, id, variant? } })`. No sessions are created, no tools are used, no chat history is touched, and your existing OpenCode login/subscription is reused.
+- **How to use:** open the **OpenCode app** on this computer and sign in, then open the **AI** tab in LumaForge and press **Test connection** (or use the refresh icon). That is all — no URL, no password, no `opencode serve` needed.
+- When connected this way the panel says **OpenCode connected** with the app version and default model, shows a green note that no URL/password is needed, and lists models grouped by provider. Billing / free-limit / training-opt-in errors from OpenCode are translated into plain guidance.
+
+**2. Manual local server (fallback) — `opencode serve` + `@opencode-ai/sdk`**
+
+If you prefer a headless server or the desktop app is not installed:
+
+1. In a terminal start a server: `opencode serve` (default `http://127.0.0.1:4096`). If it requires authentication, start it with `OPENCODE_SERVER_PASSWORD=...` and enter the same password under **Connection & model → Manual server**.
+2. Start LumaForge (`npm run dev` / `npm start`).
+3. The bridge probes `OPENCODE_SERVER_URL`, the configured URL, then the default `http://127.0.0.1:4096`, verifying each candidate through the SDK (`GET /config`). A `needs-password` state is shown when a server answers 401. This path opens a sandboxed session, calls `session.prompt()` with tool overrides, retries once on invalid JSON, and deletes the session afterwards.
+
+**Selection order:** an explicitly configured server URL (`OPENCODE_SERVER_URL` or the Manual server URL in the AI panel) is tried first, then the OpenCode app's local service, then the default local-server probe. With no explicit URL, the bridge always prefers the zero-config OpenCode app service.
 
 ```
-Browser (React)  ──/api/ai/*──▶  Local Node bridge (127.0.0.1:8787)  ──@opencode-ai/sdk──▶  OpenCode server (default http://127.0.0.1:4096)
+Browser (React) --/api/ai/*--> Local Node bridge (127.0.0.1:8787)
+                                   |-- @opencode/client --> OpenCode app local service (auto-discovered)
+                                   '-- @opencode-ai/sdk  --> manual `opencode serve` (optional URL/password)
 ```
-
-### How to connect
-
-1. Install and configure OpenCode (see <https://opencode.ai/docs/>), including at least one authenticated model/provider.
-2. Start a local server in a terminal:
-
-   ```bash
-   opencode serve
-   ```
-
-   It listens on `http://127.0.0.1:4096` by default. If your server requires authentication, start it with a password and use the same password in LumaForge:
-
-   ```powershell
-   # PowerShell
-   $env:OPENCODE_SERVER_PASSWORD = "your-password"
-   opencode serve
-   ```
-
-   ```bash
-   # bash / zsh
-   OPENCODE_SERVER_PASSWORD=your-password opencode serve
-   ```
-
-3. Start LumaForge (`npm run dev`, or `npm run build && npm start`).
-4. Open the **AI** tab in the right inspector. LumaForge probes the local OpenCode server and verifies it through the SDK:
-   - **Connected** — shows the server URL and default model; pick any model reported by the server in *Connection & model* → *Model*.
-   - **Needs a password** — enter the password in *Connection & model* and press **Save & test**. It is kept only in the bridge's memory. **Clear password** removes it.
-   - **Not connected** — start `opencode serve` or enter a custom server URL and press **Test connection**.
-5. If the OpenCode server reports no models, the panel lets you enter a provider ID / model ID manually.
 
 **Bridge environment variables**
 
 | Variable | Meaning |
 | --- | --- |
-| `OPENCODE_SERVER_URL` | Explicit server URL (skips probing the default). Still verified through the SDK before use. |
-| `OPENCODE_SERVER_PASSWORD` | Password used for HTTP Basic auth (`opencode:<password>`, matching OpenCode's server auth). |
+| `LUMAFORGE_OPENCODE_SERVICE_FILE` | Alternate OpenCode service registration file (defaults to the standard `service.json` path). Used by tests / portable installs. |
+| `LUMAFORGE_DISABLE_LOCAL_SERVICE=1` | Skip OpenCode-app service discovery (useful when testing only a manual server). |
+| `OPENCODE_SERVER_URL` | Explicit manual server URL (skips probing the default). Still verified through the SDK before use. |
+| `OPENCODE_SERVER_PASSWORD` | Password for a password-protected `opencode serve` (HTTP Basic auth `opencode:<password>`). |
 | `OPENCODE_TIMEOUT_MS` | Per-request timeout (default `75000`). |
 | `BRIDGE_PORT` | Bridge port (default `8787`, always bound to `127.0.0.1`). |
 | `LUMAFORGE_AI_MODE=mock` | Enables the clearly-labeled development mock provider (simulated responses, no model). |
 | `LUMAFORGE_AI_MODE=opencode` | Default. |
 
-**Discovery behaviour:** the bridge probes candidates in order — `OPENCODE_SERVER_URL`, the URL configured in AI settings, then the well-known local default `http://127.0.0.1:4096` — and only accepts one after it answers as an OpenCode server (`GET /config` through the SDK). It never assumes a fixed port blindly.
-
-**API usage (all through `@opencode-ai/sdk`):** `config.get()` for discovery/verification, `config.providers()` for the model inventory, `session.create()`, `session.prompt()` with a system prompt + catalog + structured JSON instructions in a sandboxed temp directory, `session.abort()` for cancel, `session.delete()` for cleanup. Tool overrides are sent to keep the model text-only; if a server rejects the override, the bridge retries without it. Every request has a timeout and can be cancelled from the UI.
+**API usage:** the simple path uses `Service.discover()`, `Service.headers()`, `OpenCode.make()`, `client.server.info()`, `client.model.list()`, `client.model.default()` and `client.experimental.generate.text()` from `@opencode/client`. The manual fallback uses `@opencode-ai/sdk`: `config.get()`, `config.providers()`, `session.create()`, `session.prompt()`, `session.abort()`, `session.delete()`. Every request has a timeout and can be cancelled from the UI.
 
 ### What the assistant does
 
@@ -256,29 +275,31 @@ Browser (React)  ──/api/ai/*──▶  Local Node bridge (127.0.0.1:8787)  �
 ### Validation & safety
 
 - The browser sends an **approved catalog** (presets, parameter descriptors with min/max/steps/options, curated palettes, blend modes, max layers) with each request. Approved effect families are the only things the model may choose.
-- The bridge validates the model's JSON structurally against that catalog (unknown presets/types/parameters/blend modes/palettes are rejected, numeric values clamped, locked params stripped, variation count must be 4). Invalid replies trigger one automatic repair turn; still-invalid replies return a clear error with **Try again**.
+- The bridge validates the model's JSON structurally against that catalog (unknown presets/types/parameters/blend modes/palettes are rejected, numeric values clamped, locked params stripped, variation count must be 4). Invalid replies trigger one automatic repair turn (on the stateless service path the repair request repeats the original prompt plus the rejected reply); still-invalid replies return a clear error with **Try again**.
 - The browser re-validates and canonicalizes everything with the same schema used for project imports (`sanitizeRecipe`) and builds recipes through `src/features/ai/recipeBuilder.ts` before previewing.
 - **No AI output is ever executed as code/GLSL.** Models only select presets and parameter values.
-- Prompts and relevant recipe context (layer settings — no files or personal data) are sent to your configured OpenCode model provider only when you press Generate. A privacy note is shown in the panel.
-- Passwords are held in bridge memory only, never returned to the browser (the UI only receives `hasPassword`), never logged, and never written into projects. The bridge only echoes CORS headers for localhost origins and binds to 127.0.0.1.
+- Prompts and relevant recipe context (layer settings — no files or personal data) are sent only when you press Generate, either to your OpenCode app's local service or the configured manual server/provider. A privacy note is shown in the panel.
+- Passwords (manual server path only) are held in bridge memory, never returned to the browser (the UI only receives `hasPassword`), never logged, and never written into projects. The bridge binds to `127.0.0.1` and only echoes CORS headers for localhost origins.
 
 ### Manifest of the AI files
 
-- `server/opencode/provider.ts` — provider implementation (OpenCode path + mock routing, connections, sessions, prompt repair loop, cancel/timeouts)
-- `server/opencode/service-discovery.ts` — candidate discovery + basic auth helpers
-- `server/opencode/prompts.ts` — system prompt, catalog summary, per-mode prompts
-- `server/opencode/mock.ts` — development mock provider responses
+- `server/opencode/localservice.ts` — simple `@opencode/client` integration: service discovery, model mapping/tagging, friendly error translation
+- `server/opencode/provider.ts` — backend selection (app service → manual server → mock), prompts, validation/repair, cancel/timeouts
+- `server/opencode/service-discovery.ts`, `server/opencode/prompts.ts`, `server/opencode/mock.ts` — manual-server discovery/auth, prompts, development mock provider
 - `server/opencode/routes.ts`, `server/index.ts` — Express bridge (`/api/health`, `/api/ai/status|test|config|models|recipe|explain|cancel`)
 - `server/schemas.ts` — server-side structural validation of model output
 - `src/features/ai/*` — typed client API, AI store, catalog builder, recipe builders/diffing
-- `src/components/inspector/AIPanel.tsx` — AI panel UI
+- `src/components/inspector/AIPanel.tsx` — AI panel UI (grouped model picker, variant picker, service note, manual server section)
+- `scripts/fake-opencode-service.mjs` — protocol-compatible fake of the OpenCode desktop service (verification only)
+- `scripts/fake-opencode.mjs` — protocol-compatible fake of a manual OpenCode server (verification only)
 
 ### Honest verification status of OpenCode
 
-- The **actual OpenCode CLI/server was not available in the build environment**, so the integration was **not tested against a real OpenCode installation**.
-- It **was** verified end-to-end through the official SDK client against a **protocol-compatible fake OpenCode server** (`scripts/fake-opencode.mjs`) that implements the endpoints above and requires HTTP Basic auth. `npm run test:e2e:opencode-fake` covers: discovery, "needs password" state, wrong-password error, correct-password connection, model listing, create → draft → apply → undo, modify-only-selected-layer, locked-parameter stripping, explain, and the invalid-JSON repair turn (the fake server deliberately returns an invalid first reply). All passed.
-- The **mock provider** (`LUMAFORGE_AI_MODE=mock`, always labeled "Mock · simulated" in the UI) is verified by `npm run test:e2e:ai-mock`: create, modify with locks, four-variation drafts, explain/directions, and snapshots. Mock output never pretends to come from a real model.
-- Real-model output quality will naturally depend on the model you select in OpenCode; the validation layer guarantees safety and schema correctness regardless.
+- The **simple app-service path** was verified two ways: (1) deterministically in the automated suite against a protocol-compatible fake desktop service, and (2) **live against the real OpenCode background service (v2.7.0) running on the build machine**. With the compiled production bridge and no environment overrides, `Service.discover()` found the real service automatically (`backend: service`, version 2.7.0, default model `DeepSeek V4.1 Flash 1214` from `opencode-go`) and listed **33 real chat models** (24 `opencode-go`, 9 `opencode`) with their variants. A real create request through `/api/ai/recipe` produced a validated two-layer recipe — **"Teal Violet Quiet Aurora"** (Chromatic Current + Aurora Veil in Screen at 45%) — and a real `/api/ai/explain` request returned HTTP 200 text. One earlier create call hit a transient service error `502 Model not found: opencode-go/deepseek-v4.1-flash` that succeeded on immediate retry (direct SDK calls worked meanwhile); LumaForge surfaces such errors with **Try again** instead of hiding them.
+- **Simple app-service e2e** — `npm run test:e2e:opencode-service` runs the real `@opencode/client` code in the bridge against `scripts/fake-opencode-service.mjs` (registration file + Basic auth + `/api/info`, `/api/model`, `/api/model/default`, `/api/experimental/generate/text`, with a deliberately invalid first JSON reply to exercise the repair retry). It covers: zero-config discovery, version/default-model status, the "no URL/password needed" note, provider-grouped models with free / API-credit tags, deprecated/disabled filtering, variant picker, variant sent in the stateless request, create → repair → draft → apply → undo, modify with repair → apply, and plain-text explain. All passed.
+- **Manual server path** (`opencode serve` + `@opencode-ai/sdk`) — the CLI was not on PATH in the build environment, so this path was verified end-to-end against `scripts/fake-opencode.mjs` (password required) via `npm run test:e2e:opencode-fake`: needs-password state, wrong password error, correct password, model listing, create/modify/repair/explain. All passed.
+- **Mock provider** — `npm run test:e2e:ai-mock` covers create, modify with locks, four-variation drafts, explain/directions and snapshots with `LUMAFORGE_AI_MODE=mock` (always labeled "Mock · simulated"). Passed.
+- Real-model output quality depends on the model you pick in OpenCode; the validation layer guarantees safety and schema correctness regardless.
 
 ---
 
@@ -293,7 +314,7 @@ src/
     stage/                     Stage (overlays, fullscreen, bars), StageCanvas (renderer owner)
     inspector/                 Inspector, ControlsPanel, LayersPanel, AIPanel, ParamControl
     timeline/Transport.tsx     Playback, scrubber, speed, loop, Randomize/Variations/Snapshot
-    dialogs/                   ExportDialog, VariationsDialog, SnapshotsDialog, SettingsDialog
+    dialogs/                   ExportDialog, VariationsDialog, SnapshotsDialog, SettingsDialog, AudioDialog
     common/                    Modal, Toasts, Logo
   effects/
     registry.ts                Preset definitions, parameter descriptors, shader lookup
@@ -308,6 +329,7 @@ src/
     renderer/bridge.ts         UI ↔ active renderer bridge (reset interaction)
     export/offscreen.ts        Shared offscreen renderer: thumbnails, stills, PNG, WebM recording
   features/
+    audio/                     Music reactivity: audioBus, pure DSP (bands/AGC/beat/demo loop), Web Audio engine, audio store
     variations/engine.ts       Constrained randomization + local variation strategies
     ai/                        AI store, API client, catalog builder, recipe builder/validator
     presets/thumbnails.ts      Real-render preset thumbnails (memory + sessionStorage cache)
@@ -316,10 +338,10 @@ src/
   storage/db.ts                Dexie IndexedDB repository
   types.ts                     Core typed data model
   utils/                       Seeded RNG, ids, formatting
-server/                        Express bridge + OpenCode provider + validation + mock + fake-server dev tooling
+server/                        Express bridge + OpenCode provider (local app service + manual server) + validation + mock
 tests/                         Vitest unit tests
 e2e/                           Playwright specs
-scripts/                       One-click launcher, E2E runners, fake OpenCode server, visual QA/screenshot scripts
+scripts/                       One-click launcher, E2E runners, fake OpenCode server/service, audio + visual QA scripts
 run-lumaforge.cmd / .command / .sh   Double-click / one-command launchers (Windows, macOS, Linux)
 docs/screenshots/              Captured screenshots referenced above
 ```
@@ -329,9 +351,10 @@ docs/screenshots/              Captured screenshots referenced above
 - The renderer is a plain class, not React state. It is created once per mount and receives store updates via subscription. High-frequency values (playhead clock, smoothed pointer, pulse decay, trail simulation) stay inside the GPU loop; React is only notified ~14×/s for the transport time display and never re-renders layers per frame.
 - Layer GPU materials are keyed by layer id + preset; sliders only update uniforms. Removing/replacing layers disposes materials, geometries and runtimes. Renderer disposal releases render targets, composer passes and GL resources; WebGL context loss shows a recoverable overlay and a "Reload renderer" action remounts the canvas.
 - Determinism: every procedural structure is derived from the layer's integer seed; seeds are saved. The particle system is stateless and deterministic in time (each trail vertex integrates the flow field analytically from phase 0), so scrubbing, snapshots, thumbnails and exports all reproduce the same frame.
-- Rendering when paused is demand-driven (no GPU work when nothing changed); `dt` is clamped to avoid jumps when the tab is hidden.
+- Rendering when paused is demand-driven (no GPU work when nothing changed); `dt` is clamped to avoid jumps when the tab is hidden. Music reactivity wakes rendering while a source is live: the audio analysis loop updates a shared bus object at 60 fps, the renderer reads it every frame (no React re-renders), and the dialog meters read it directly.
 - All rendering work (compositing, bloom, grading, export) runs in display-referred space with explicit highlight rolloff and dithering, so preview and PNG exports match without colour-management surprises.
 - Project documents are pure JSON; no GPU objects or class instances are persisted.
+- The OpenCode integration is two-layered: the bridge prefers `@opencode/client` service discovery for the zero-config OpenCode desktop app path, and falls back to the existing `@opencode-ai/sdk` sandboxed-session path for a manually started `opencode serve`. Both feed the same validation/repair pipeline and the same client-side recipe builder, so the UI is independent of the provider implementation.
 
 ---
 
@@ -343,26 +366,30 @@ docs/screenshots/              Captured screenshots referenced above
 npm run typecheck                 # client + server TypeScript
 npm test                          # Vitest unit tests
 npm run build                     # typecheck + production client + compiled server
-npm run test:e2e                  # Playwright core studio (8 tests)
+npm run test:e2e                  # Playwright core studio incl. music reactivity (9 tests)
 npm run test:e2e:ai-mock          # Playwright AI + snapshots with mock provider (4 tests)
-npm run test:e2e:opencode-fake    # Playwright real OpenCode provider path vs fake protocol server (2 tests)
+npm run test:e2e:opencode-fake    # Playwright manual OpenCode server SDK path vs fake server (2 tests)
+npm run test:e2e:opencode-service # Playwright OpenCode app service path vs fake desktop service (1 test)
 ```
 
-The e2e runners are self-contained: they start the required dev stack (and fake OpenCode server) if the ports are free, wait until ready, run Playwright, and clean up. Servers already running on the right mode are reused. Playwright is configured to use the locally installed **Google Chrome** channel with software WebGL flags (SwiftShader) so it runs on machines without a GPU; if you don't have Chrome, install Playwright's Chromium (`npx playwright install chromium`) and remove `channel: 'chrome'` in `playwright.config.ts`.
+The e2e runners are self-contained: they start the required dev stack (and fake OpenCode server / fake desktop service) when the ports are free, wait until ready, run Playwright, and clean up. The core and manual-server modes set `LUMAFORGE_DISABLE_LOCAL_SERVICE=1` so a real OpenCode app on your machine cannot change those deterministic tests; the new `opencode-service` mode points `LUMAFORGE_OPENCODE_SERVICE_FILE` at the fake service's registration file. Playwright is configured to use the locally installed **Google Chrome** channel with software WebGL flags (SwiftShader) so it runs on machines without a GPU; if you don't have Chrome, install Playwright's Chromium (`npx playwright install chromium`) and remove `channel: 'chrome'` in `playwright.config.ts`.
 
-### Unit test coverage (46 tests, 5 files)
+### Unit test coverage (65 tests, 7 files)
 
 - `tests/recipe.test.ts` — registry integrity (9 presets / 4 families, descriptor sanity), recipe building for every preset, strict validation (unknown presets/types/params/blends/palettes rejected), clamping, palette consistency, lock-key filtering, duplicate-id handling, recipe structure limits, project round-trip, legacy migration, malformed files, corrupt snapshot skipping, curated palette ordering.
 - `tests/randomize.test.ts` — determinism, lock enforcement (numeric/seed/palette/full-layer), value bounds across all presets, palette consistency, multi-layer independence, four distinct named variations, input immutability.
 - `tests/aiValidation.test.ts` — catalog validity, server structural validation (clamping, rejections, locked-parameter stripping, family-change rejection, JSON extraction from fenced/chatty replies), mock provider outputs (create/modify/variations/explain), client recipe building, modify patch isolation and lock preservation.
 - `tests/db.test.ts` — IndexedDB repository CRUD ordering and full-document round trip (fake-indexeddb).
 - `tests/format.test.ts` — numeric formatting edge cases (e.g. `10` must not become `1`), time codes, seeded RNG properties, palette helpers, slugify.
+- `tests/audio.test.ts` — band mapping, waveform RMS, analyzer normalization, automatic gain on quiet music, bass-onset beat detection + envelope decay, spectral flux, reset, demo-loop bounds/determinism, intensity scaling/clamping and snapshot gating (11 tests).
+- `tests/opencodeService.test.ts` — friendly OpenCode error guidance (API credits vs Go subscription, free usage limits, training opt-in, network failures), provider labels/tags, model filtering + mapping + default fallback, and discovery returning null without a registration file (8 tests).
 
 ### Playwright e2e coverage
 
-- **`e2e/studio.spec.ts` (8 tests, normal mode)** — first launch; all 9 presets render and are pairwise visually distinct with zero console/page errors; live controls + numeric entry + reset + locks + Randomize + undo/redo + Variations apply; layer add/blend/opacity/toggle/reorder/duplicate/remove; transport pause/scrub/speed/duration/loop/restart; project rename/edit autosave across reload, export JSON, duplicate, delete with confirmation, auto-regenerate, import, invalid import error, Revert checkpoint; PNG export dimensions verified from PNG headers at 1× (1440×1440) and 2× (2880×1620); quality affects canvas buffer size; settings toggles, guides, pointer pulse changes pixels, panel collapse, fullscreen enter/exit; AI offline states are honest and non-blocking.
+- **`e2e/studio.spec.ts` (9 tests, normal mode)** — first launch; all 9 presets render and are pairwise visually distinct with zero console/page errors; live controls + numeric entry + reset + locks + Randomize + undo/redo + Variations apply; layer add/blend/opacity/toggle/reorder/duplicate/remove; transport pause/scrub/speed/duration/loop/restart; project rename/edit autosave across reload, export JSON, duplicate, delete with confirmation, auto-regenerate, import, invalid import error, Revert checkpoint; PNG export dimensions verified from PNG headers at 1× (1440×1440) and 2× (2880×1620); quality affects canvas buffer size; settings toggles, guides, pointer pulse changes pixels, panel collapse, fullscreen enter/exit; AI offline states are honest and non-blocking; music reactivity (paused artwork driven by the built-in demo loop, live meters, reactivity toggle off → static, on → reactive, Stop → static, zero console errors).
 - **`e2e/ai-mock.spec.ts` (4 tests, mock bridge)** — create draft preview/discard/regenerate/apply/undo; modify keeps locked values and only edits selected layer; four variation previews + apply, explain and directions replies; snapshot create/rename/compare/exit/apply/restore/persist across reload.
-- **`e2e/opencode-real-provider.spec.ts` (2 tests, real provider code + fake protocol server, flaky-first-reply enabled)** — discovery, password-required state, wrong password rejection, correct password, model inventory, JSON repair retry, create → preview → apply → undo with validated layers, modify selected layer, plain-text explain.
+- **`e2e/opencode-real-provider.spec.ts` (2 tests, manual server SDK code + fake protocol server, flaky-first-reply enabled)** — discovery, password-required state, wrong password rejection, correct password, model inventory, JSON repair retry, create → preview → apply → undo with validated layers, modify selected layer, plain-text explain.
+- **`e2e/opencode-service.spec.ts` (1 test, simple app-service path + fake OpenCode desktop service, Basic auth + flaky first JSON reply)** — zero-config service discovery and version/default-model status, "no URL/password needed" note, provider-grouped model picker with free/API-credit tags and deprecated/disabled filtering, effort/variant picker, variant sent in the stateless one-shot request, repair retry, create → preview → apply → undo, targeted modify → apply, plain-text explain, zero console errors.
 
 ### Verification results (actually run in this build environment)
 
@@ -371,19 +398,22 @@ Environment: Windows, Node v25.3.0, npm 11.6.2, headless Google Chrome via Playw
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | Passed (0 errors, client + server) |
-| `npm test` | Passed — 5 files, **46 / 46 tests** |
+| `npm test` | Passed — 7 files, **65 / 65 tests** |
 | `npm run build` | Passed — Vite client bundle + compiled server |
-| `npm start` production smoke (`scripts/check-prod.mjs` → `http://127.0.0.1:8787`) | Passed — HTTP 200, built app loaded, canvas 824×740, `/api/health` ok, AI status honestly "not-running" with no OpenCode server, no console errors |
+| `npm start` production smoke (`scripts/check-prod.mjs` → `http://127.0.0.1:8787`) | Passed — HTTP 200, built app loaded, canvas 824×740, `/api/health` ok, no console errors; the final run reported AI status `connected` to the real local OpenCode app service (v2.7.0) discovered automatically. (With the OpenCode app closed, the same check reports the honest `not-running` state + setup guidance, as covered by the offline e2e test.) |
 | One-click launcher (`run-lumaforge.cmd --no-browser`, `node scripts/launch.mjs --no-browser`) | Passed — rebuilt stale sources automatically, skipped install/build when up to date, started the server and served the app + API, reused an already-running instance, fell back to port 8788 when 8787 was occupied by a non-LumaForge server, and `--mock` started the labeled mock provider. The "Node.js missing" message branch in the `.cmd` / `.command` wrappers was code-reviewed but not exercised (Node is installed here) |
-| `npm run test:e2e` | Passed — **8 / 8 tests** |
+| `npm run test:e2e` | Passed — **9 / 9 tests** (includes music reactivity) |
 | `npm run test:e2e:ai-mock` | Passed — **4 / 4 tests** |
-| `npm run test:e2e:opencode-fake` | Passed — **2 / 2 tests** (with deliberate invalid first reply → repair retry) |
+| `npm run test:e2e:opencode-fake` | Passed — **2 / 2 tests** (manual OpenCode server SDK path, deliberate invalid first reply → repair retry) |
+| `npm run test:e2e:opencode-service` | Passed — **1 / 1 test** (OpenCode app service path via `@opencode/client` against the fake desktop service: discovery, Basic auth, grouped models/tags, variants, stateless one-shot generation, repair retry, create/modify/explain); re-run after the final settings text edit: passed again |
+| Live OpenCode app check (`scripts/check-real-opencode.ts` through the running production bridge, default config) | Passed — auto-discovered the real local OpenCode background service v2.7.0; 33 real chat models mapped (24 `opencode-go`, 9 `opencode`), default `DeepSeek V4.1 Flash 1214`; real create request returned a validated 2-layer recipe **"Teal Violet Quiet Aurora"** (Chromatic Current + Aurora Veil, Screen 45%); real explain returned HTTP 200 text. One earlier attempt hit a transient service 502 that succeeded on retry |
+| Music reactivity verification (`scripts/check-audio.mjs`) | Passed — built-in demo loop: meter bars active (bass/low/mid/high/air), paused canvas changes while music plays, static when reactivity is toggled off, reactive again when back on, static after Stop, **0 console/shader errors with live audio across all 9 presets**; WAV file source decodes/plays/pauses/resumes with active meters; system-audio button enabled (`getDisplayMedia` available) but the OS picker flow itself was not automated |
 | WebM loop recording check (`scripts/check-webm.mjs`) | Passed — browser supports `MediaRecorder`; recorded a 6 s loop at 1280×1150 and downloaded a valid WebM (EBML magic `1a45dfa3`); only ~36 KB under software rendering because real-time capture drops frames at low FPS |
 | Visual QA | All nine presets and key screens inspected as screenshots; several presets were iteratively re-tuned (see git-less history in the shader constants): Chromatic Current redesigned twice, Liquid Silk de-crumpled, Nebula Bloom core contained, Tidal/Kaleido/Organic exposure corrected after first renders were washed out |
 
 ### Visual QA notes
 
-- Screenshots of all presets, Variations, Layers, Export, Snapshots, Settings, AI draft and Fullscreen were captured at 1440×900 and 1280×720 (`docs/screenshots/`, plus working captures in the git-ignored `e2e-artifacts/`). The 1280×720 layout was verified for no horizontal overflow (`scripts/check-1280.mjs`).
+- Screenshots of all presets, Variations, Layers, Export, Snapshots, Settings, AI draft, the Music reactivity dialog, the live OpenCode app connection and Fullscreen were captured at 1440×900 and 1280×720 (`docs/screenshots/`, plus working captures in the git-ignored `e2e-artifacts/`). The music-reactivity meters and live status were visually inspected while the demo loop played, and the AI connection screenshot shows the real discovered service and model. The 1280×720 layout (now including the top-bar Music button and Revert) was re-verified for no horizontal overflow (`scripts/check-1280.mjs`).
 - Because rendering was only available through headless software WebGL in this environment, **frame rate on real GPU hardware was not benchmarked**; the 60 FPS target is addressed by design (quality tiers, DPR caps, demand-driven paused rendering, no per-frame React state) but should be treated as unmeasured on your hardware.
 
 ---
@@ -393,13 +423,14 @@ Environment: Windows, Node v25.3.0, npm 11.6.2, headless Google Chrome via Playw
 - **Keyframes** for timeline parameters are not implemented (explicitly optional for v1; the timeline/transport is complete).
 - **Organic Cells** is a deterministic Voronoi/cellular membrane shader, not a full ping-pong reaction–diffusion PDE simulation; this is stated in Settings → About and in the preset description.
 - **WebGPU** is not implemented; rendering uses Three.js `WebGLRenderer` (WebGL 2) deliberately.
-- **Real OpenCode connectivity** was verified against a protocol-compatible fake server, not a real OpenCode installation. Protocol drift in future OpenCode server versions is possible; the bridge reports HTTP/auth/model errors clearly rather than faking success.
-- **AI Variations mode** and **AI draft preview/discard/regenerate** were exercised with the mock provider; Create/Modify/Explain were exercised through the real provider path against the fake server. Real-model behaviour depends on the selected model and its instruction-following.
+- **Real OpenCode connectivity** — the simple app-service path was verified live against the real OpenCode app service on this machine for discovery, model listing, one real create generation and one explain call. The deterministic automated suites (including repair-retry, modify, variation and the manual-server `@opencode-ai/sdk` path, whose CLI was not on PATH) run against protocol-compatible fakes. Real-model output quality varies by model, occasional transient service errors are shown honestly with Try again, and protocol drift in future OpenCode versions is possible; the bridge reports connection/auth/model errors clearly (including billing/free-limit/training guidance) rather than faking success.
+- **AI Variations mode** and **AI draft preview/discard/regenerate** were exercised with the mock provider; Create/Modify/Explain were exercised through the real provider code against the fake desktop service and fake manual server, and a real Create + Explain call succeeded live through the OpenCode app service. Real-model behaviour depends on the selected model and its instruction-following.
 - **Performance** on hardware GPUs was not measured (software WebGL only in this environment).
 - **Layer reordering** uses accessible up/down buttons; drag-and-drop reordering is not implemented.
 - **WebM recording** is video-only, real-time and labeled experimental; there is no audio and no frame-exact offline encoding. PNG export is the precision path.
 - **Transparent background export** is not supported or claimed.
-- **No audio reactivity, node graph editor, cloud sync, accounts, or multi-user collaboration** (out of scope for v1).
+- **No node graph editor, cloud sync, accounts, or multi-user collaboration** (out of scope for v1).
+- **Music reactivity limitations:** capturing *computer* audio relies on the browser's screen/tab-share picker with "Share system audio" (most capable in Chrome/Edge on Windows with *Entire screen*; Chrome on macOS needs a loopback input device or an audio file). That OS picker flow and real microphone/Stereo Mix hardware could not be automated in headless tests — the audio pipeline was verified with the synthetic demo loop and a generated WAV file. WebM recording does not include audio reactivity; PNG export freezes the current audio state only. Audio analysis adds a continuous 60 fps render load while a source is connected and reactivity is on.
 - **Desktop-first layout**: verified at 1440×900 and 1280×720; phone layouts are not a target.
 - **GPU-dependent limits**: export dims are capped at 4096 px on the long side (2× is disabled with an explanation if an aspect would exceed it).
 - **Playwright** uses the installed Chrome channel with software WebGL flags; without Chrome, adjust `playwright.config.ts` as noted above.
