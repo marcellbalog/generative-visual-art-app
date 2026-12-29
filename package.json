@@ -1,0 +1,53 @@
+{
+  "name": "lumaforge",
+  "private": true,
+  "version": "1.0.0",
+  "description": "LumaForge — a desktop-first generative visual art studio",
+  "type": "module",
+  "scripts": {
+    "launch": "node scripts/launch.mjs",
+    "launch:rebuild": "node scripts/launch.mjs --rebuild",
+    "launch:mock": "node scripts/launch.mjs --mock",
+    "dev": "concurrently -k -n bridge,web -c magenta,cyan \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:web": "vite --port 5173 --strictPort",
+    "dev:server": "tsx watch server/index.ts",
+    "build": "npm run typecheck && vite build && tsc -p tsconfig.server.json",
+    "start": "node dist-server/index.js",
+    "preview": "vite preview --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.server.json --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "node scripts/run-e2e.mjs core",
+    "test:e2e:ai-mock": "node scripts/run-e2e.mjs ai-mock",
+    "test:e2e:opencode-fake": "node scripts/run-e2e.mjs opencode-fake",
+    "fake-opencode": "node scripts/fake-opencode.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "@opencode-ai/sdk": "^1.19.6",
+    "dexie": "^4.4.7",
+    "express": "^5.3.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "three": "^0.188.0",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "fake-indexeddb": "^6.2.9",
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

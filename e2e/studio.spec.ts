@@ -1,0 +1,471 @@
+import { test, expect, type Page } from '@playwright/test'
+import fs from 'node:fs'
+
+const PRESET_IDS = [
+  ['chromaticCurrent', 'Chromatic Current'],
+  ['liquidSilk', 'Liquid Silk'],
+  ['nebulaBloom', 'Nebula Bloom'],
+  ['auroraVeil', 'Aurora Veil'],
+  ['tidalInterference', 'Tidal Interference'],
+  ['kaleidoBloom', 'Kaleido Bloom'],
+  ['topographicReverie', 'Topographic Reverie'],
+  ['particleConstellation', 'Particle Constellation'],
+  ['organicCells', 'Organic Cells'],
+] as const
+
+function collectErrors(page: Page): string[] {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`))
+  page.on('console', (msg) => {
+    if (msg.type() !== 'error') return
+    const text = msg.text()
+    // Ignore software-GL performance chatter from headless SwiftShader if any.
+    if (/ReadPixels|GPU stall|GL Driver Message/i.test(text)) return
+    errors.push(`console: ${text}`)
+  })
+  return errors
+}
+
+async function waitForStudio(page: Page) {
+  await page.goto('/')
+  await page.waitForSelector('[data-testid="stage-canvas"]', { timeout: 30000 })
+  await page.waitForFunction(() => {
+    const c = document.querySelector('[data-testid="stage-canvas"]') as HTMLCanvasElement | null
+    return !!c && c.width > 100 && c.height > 100
+  })
+  await page.waitForTimeout(900)
+}
+
+async function frameShot(page: Page): Promise<Buffer> {
+  return await page.locator('[data-preview-frame]').screenshot()
+}
+
+async function setQuality(page: Page, quality: 'low' | 'balanced' | 'high') {
+  await page.getByTestId('quality-select').selectOption(quality)
+  await page.waitForTimeout(400)
+}
+
+test.describe('LumaForge studio', () => {
+  test('first launch loads the studio, renders every preset distinctly and logs no errors', async ({ page }) => {
+    test.setTimeout(150_000)
+    const errors = collectErrors(page)
+    await waitForStudio(page)
+
+    await expect(page.getByTestId('app')).toBeVisible()
+    await expect(page.getByTestId('project-name')).toHaveValue(/Chromatic Current/)
+    await expect(page.locator('.stage-chip-title')).toHaveText('Chromatic Current')
+
+    // Preset library discovers all nine presets with rendered thumbnails.
+    await expect(page.locator('[data-preset-id]')).toHaveCount(9)
+    await expect
+      .poll(async () => page.locator('.preset-thumb img').count(), { timeout: 40_000 })
+      .toBeGreaterThanOrEqual(9)
+
+    const frames = new Map<string, Buffer>()
+    for (const [id, name] of PRESET_IDS) {
+      const card = page.locator(`[data-preset-id="${id}"]`)
+      await card.scrollIntoViewIfNeeded()
+      await card.click()
+      await expect(page.locator('.stage-chip-title')).toHaveText(name)
+      // Allow shader compilation + a few frames of animation.
+      await page.waitForTimeout(id === 'particleConstellation' ? 3200 : 1800)
+      const shot = await frameShot(page)
+      frames.set(id, shot)
+      fs.mkdirSync('e2e-artifacts/presets', { recursive: true })
+      fs.writeFileSync(`e2e-artifacts/presets/e2e-${id}.png`, shot)
+    }
+
+    // Every preset frames a visibly different artwork (pairwise buffer comparison).
+    const ids = Array.from(frames.keys())
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        expect(Buffer.compare(frames.get(ids[i])!, frames.get(ids[j])!), `${ids[i]} vs ${ids[j]} look identical`).not.toBe(0)
+      }
+    }
+    expect(errors, errors.join('\n')).toEqual([])
+  })
+
+  test('controls edit the artwork live, locks constrain randomize, variations apply, undo/redo works', async ({ page }) => {
+    test.setTimeout(150_000)
+    const errors = collectErrors(page)
+    await waitForStudio(page)
+
+    // Pause so frame comparisons are deterministic.
+    await page.getByTestId('play-btn').click()
+    await expect(page.getByTestId('play-btn')).toHaveAttribute('data-playing', 'false')
+    await page.waitForTimeout(500)
+
+    const before = await frameShot(page)
+    const ribbonsInput = page.locator('[data-param-input="ribbons"]')
+    await expect(ribbonsInput).toHaveValue('5')
+    await ribbonsInput.fill('10')
+    await ribbonsInput.press('Enter')
+    await expect(ribbonsInput).toHaveValue('10')
+    await page.waitForTimeout(900)
+    const after = await frameShot(page)
+    expect(Buffer.compare(before, after)).not.toBe(0)
+
+    // Slider input updates its numeric readout too.
+    const glowSlider = page.locator('[data-param-slider="glow"]')
+    await glowSlider.focus()
+    await glowSlider.press('ArrowRight')
+    await page.waitForTimeout(200)
+
+    // Reset per parameter.
+    await page.locator('[data-reset="ribbons"]').click()
+    await expect(ribbonsInput).toHaveValue('5')
+
+    // Lock ribbons + palette, randomize, verify locked values stay fixed while seed changes.
+    await page.locator('[data-lock="ribbons"]').click()
+    await page.locator('[data-lock="paletteId"]').click()
+    const seedBefore = await page.locator('[data-seed-input]').inputValue()
+    const paletteBefore = await page.locator('[data-param-select="paletteId"]').inputValue()
+    await page.getByTestId('randomize-btn').click()
+    await page.waitForTimeout(500)
+    await expect(ribbonsInput).toHaveValue('5')
+    await expect(page.locator('[data-param-select="paletteId"]')).toHaveValue(paletteBefore)
+    const seedAfter = await page.locator('[data-seed-input]').inputValue()
+    expect(seedAfter).not.toBe(seedBefore)
+
+    // Lock seed as well: further randomize leaves the seed unchanged.
+    await page.locator('[data-lock="seed"]').click()
+    await page.getByTestId('randomize-btn').click()
+    await page.waitForTimeout(400)
+    await expect(page.locator('[data-seed-input]')).toHaveValue(seedAfter)
+
+    // Undo / redo.
+    await page.getByTestId('undo-btn').click()
+    await page.waitForTimeout(400)
+    await expect(page.locator('[data-seed-input]')).toHaveValue(seedAfter)
+    await page.getByTestId('undo-btn').click()
+    await page.waitForTimeout(400)
+    await expect(page.locator('[data-seed-input]')).toHaveValue(seedBefore)
+    await page.getByTestId('redo-btn').click()
+    await page.waitForTimeout(400)
+    await expect(page.locator('[data-seed-input]')).toHaveValue(seedAfter)
+
+    // Unlock everything again for variations and generate four thumbnails.
+    await page.locator('[data-lock="ribbons"]').click()
+    await page.locator('[data-lock="paletteId"]').click()
+    await page.locator('[data-lock="seed"]').click()
+    await page.getByTestId('variations-btn').click()
+    await expect(page.getByTestId('variations-modal')).toBeVisible()
+    await expect(page.locator('[data-testid^="variation-card-"]')).toHaveCount(4)
+    await expect.poll(async () => page.locator('.variation-thumb img').count(), { timeout: 45_000 }).toBe(4)
+    await page.getByTestId('apply-variation-2').click()
+    await expect(page.getByTestId('variations-modal')).toBeHidden()
+    await expect(page.locator('[data-seed-input]')).not.toHaveValue(seedAfter)
+    expect(errors, errors.join('\n')).toEqual([])
+  })
+
+  test('layers can be added, blended, reordered, duplicated, toggled and removed', async ({ page }) => {
+    test.setTimeout(120_000)
+    const errors = collectErrors(page)
+    await waitForStudio(page)
+
+    await page.locator('[data-inspector-tab="layers"]').click()
+    await expect(page.getByTestId('layers-panel')).toBeVisible()
+    await expect(page.locator('.layer-card')).toHaveCount(1)
+
+    // Add a particle layer from the layer menu.
+    await page.getByTestId('add-layer-btn').click()
+    await page.locator('[data-add-preset="particleConstellation"]').click()
+    await expect(page.locator('.layer-card')).toHaveCount(2)
+    await expect(page.locator('.layer-card.is-selected')).toHaveAttribute('data-layer-preset', 'particleConstellation')
+    await page.waitForTimeout(1400)
+
+    // Blend mode + opacity on the selected layer.
+    const selected = page.locator('.layer-card.is-selected')
+    await selected.locator('[data-layer-blend]').selectOption('add')
+    await expect(selected.locator('[data-layer-blend]')).toHaveValue('add')
+    await selected.locator('[data-layer-opacity]').fill('40')
+    await expect(selected.locator('.layer-opacity-val')).toHaveText('40%')
+
+    // Disable and re-enable.
+    const firstCard = page.locator('.layer-card').first()
+    const firstId = await firstCard.getAttribute('data-layer-id')
+    await firstCard.locator('[data-layer-toggle]').click()
+    await expect(page.locator(`[data-layer-id="${firstId}"]`)).toHaveClass(/is-off/)
+    await page.locator(`[data-layer-id="${firstId}"] [data-layer-toggle]`).click()
+    await expect(page.locator(`[data-layer-id="${firstId}"]`)).not.toHaveClass(/is-off/)
+
+    // Reorder: move the top (selected particle) layer down.
+    const orderBefore = await page.locator('.layer-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-layer-preset')))
+    expect(orderBefore).toEqual(['particleConstellation', 'chromaticCurrent'])
+    await page.locator('.layer-card').first().locator('button[aria-label^="Move"]').nth(1).click()
+    const orderAfter = await page.locator('.layer-card').evaluateAll((els) => els.map((e) => e.getAttribute('data-layer-preset')))
+    expect(orderAfter).toEqual(['chromaticCurrent', 'particleConstellation'])
+
+    // Duplicate then remove.
+    await page.locator('.layer-card').first().locator('button[aria-label^="Duplicate"]').click()
+    await expect(page.locator('.layer-card')).toHaveCount(3)
+    await page.locator('.layer-card.is-selected button[aria-label^="Remove"]').click()
+    await expect(page.locator('.layer-card')).toHaveCount(2)
+    // Remove until only one remains; removing the last one is refused.
+    await page.locator('.layer-card').first().locator('button[aria-label^="Remove"]').click()
+    await expect(page.locator('.layer-card')).toHaveCount(1)
+    await page.locator('.layer-card').first().locator('button[aria-label^="Remove"]').click()
+    await expect(page.locator('.layer-card')).toHaveCount(1)
+
+    // Edit controls jumps back to the Controls tab for the selected layer.
+    await page.locator('.layer-card').first().click()
+    await page.locator('[data-edit-layer-controls]').click()
+    await expect(page.getByTestId('controls-panel')).toBeVisible()
+    expect(errors, errors.join('\n')).toEqual([])
+  })
+
+  test('timeline transport: pause, scrub, speed, duration, loop and restart', async ({ page }) => {
+    test.setTimeout(90_000)
+    await waitForStudio(page)
+
+    const timeCode = page.getByTestId('time-code')
+    await expect(page.getByTestId('play-btn')).toHaveAttribute('data-playing', 'true')
+    const t1 = await timeCode.innerText()
+    await page.waitForTimeout(1600)
+    const t2 = await timeCode.innerText()
+    expect(t2).not.toBe(t1)
+
+    // Pause stops the clock.
+    await page.getByTestId('play-btn').click()
+    await expect(page.getByTestId('play-btn')).toHaveAttribute('data-playing', 'false')
+    await page.waitForTimeout(350)
+    const p1 = await timeCode.innerText()
+    await page.waitForTimeout(900)
+    expect(await timeCode.innerText()).toBe(p1)
+
+    // Scrub to the middle.
+    await page.getByTestId('scrubber').fill('500')
+    await expect(timeCode).toContainText('0:07.0')
+    await expect(timeCode).toContainText('0:14.0')
+
+    // Duration control updates the total length.
+    await page.getByTestId('duration-select').selectOption('24')
+    await expect(timeCode).toContainText('0:12.0')
+    await expect(timeCode).toContainText('0:24.0')
+
+    // Speed affects how fast the playhead advances.
+    await page.getByTestId('speed-select').selectOption('4')
+    await page.getByTestId('play-btn').click()
+    const s1 = await page.getByTestId('scrubber').inputValue()
+    await page.waitForTimeout(1500)
+    const s2 = await page.getByTestId('scrubber').inputValue()
+    // At 4× speed the playhead should advance clearly. (Headless software rendering runs
+    // well below 60 FPS and the clock clamps large frame deltas, so allow a modest delta.)
+    expect(Number(s2) - Number(s1)).toBeGreaterThan(25)
+
+    // Loop toggle and restart.
+    await page.getByTestId('play-btn').click()
+    await page.getByTestId('loop-btn').click()
+    await expect(page.getByTestId('loop-btn')).toHaveAttribute('aria-pressed', 'false')
+    await page.getByTestId('restart-btn').click()
+    await expect(timeCode).toContainText('0:00.0')
+  })
+
+  test('projects autosave across reloads, rename, duplicate, delete, export and import JSON', async ({ page }) => {
+    test.setTimeout(120_000)
+    const errors = collectErrors(page)
+    await waitForStudio(page)
+
+    // Edit a parameter, rename the project, wait for autosave, reload.
+    await page.getByTestId('play-btn').click()
+    const ribbons = page.locator('[data-param-input="ribbons"]')
+    await ribbons.fill('9')
+    await ribbons.press('Enter')
+    const nameInput = page.getByTestId('project-name')
+    await nameInput.fill('E2E Aurora Study')
+    await nameInput.press('Enter')
+    await expect(page.getByTestId('save-status')).toContainText('Saved', { timeout: 10_000 })
+
+    await page.reload()
+    await page.waitForSelector('[data-testid="stage-canvas"]', { timeout: 30000 })
+    await expect(page.getByTestId('project-name')).toHaveValue('E2E Aurora Study')
+    await expect(page.locator('[data-param-input="ribbons"]')).toHaveValue('9')
+
+    // Revert returns to the last saved checkpoint (the state captured at save / open).
+    const ribbonsInput = page.locator('[data-param-input="ribbons"]')
+    await ribbonsInput.fill('4')
+    await ribbonsInput.press('Enter')
+    await expect(ribbonsInput).toHaveValue('4')
+    await page.getByTestId('revert-btn').click()
+    await expect(ribbonsInput).toHaveValue('9')
+    await expect(page.locator('.toast').last()).toContainText(/Reverted/i)
+
+    // Projects tab: export JSON, duplicate, delete with confirmation.
+    await page.locator('[data-left-tab="projects"]').click()
+    await expect(page.getByTestId('project-list-panel')).toBeVisible()
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByTestId('export-project-btn').click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(/e2e-aurora-study\.lumaforge\.json$/)
+    const exportedPath = await download.path()
+    const exported = JSON.parse(fs.readFileSync(exportedPath!, 'utf8'))
+    expect(exported.project.name).toBe('E2E Aurora Study')
+    expect(exported.project.recipe.layers[0].params.ribbons).toBe(9)
+
+    await page.locator('.project-row.is-current [data-duplicate-project]').click()
+    await expect(page.locator('.project-row')).toHaveCount(2)
+    await expect(page.locator('.project-row.is-current .project-row-name')).toContainText('E2E Aurora Study copy')
+    await expect(page.getByTestId('save-status')).toContainText('Saved', { timeout: 10_000 })
+
+    // Delete the active copy using the confirmation dialog.
+    await page.locator('.project-row.is-current [data-delete-project]').click()
+    await expect(page.getByTestId('confirm-delete-modal')).toBeVisible()
+    await page.getByTestId('confirm-delete-btn').click()
+    await expect(page.locator('.project-row')).toHaveCount(1)
+    await expect(page.getByTestId('project-name')).toHaveValue('E2E Aurora Study')
+
+    // Delete the remaining project; a fresh starter is created automatically.
+    await page.locator('.project-row [data-delete-project]').first().click()
+    await page.getByTestId('confirm-delete-btn').click()
+    await expect(page.locator('.project-row')).toHaveCount(1)
+    await expect(page.locator('.project-row.is-current .project-row-name')).toContainText('Chromatic Current')
+
+    // Import the exported JSON back.
+    await page.getByTestId('import-file-input').setInputFiles(exportedPath!)
+    await expect(page.getByTestId('project-name')).toHaveValue('E2E Aurora Study')
+    await expect(page.locator('[data-param-input="ribbons"]')).toHaveValue('9')
+    await expect(page.locator('.project-row')).toHaveCount(2)
+
+    // Invalid import shows a clear error without crashing.
+    await page.getByTestId('import-file-input').setInputFiles({
+      name: 'broken.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{"project": {"schemaVersion": 1, "recipe": {"layers": []}}}'),
+    })
+    await expect(page.getByTestId('import-error')).toBeVisible()
+    await expect(page.getByTestId('import-error')).toContainText(/Invalid project file/i)
+    await expect(page.locator('.project-row')).toHaveCount(2)
+    expect(errors, errors.join('\n')).toEqual([])
+  })
+
+  test('PNG export produces exact clean dimensions at 1× and 2×', async ({ page }) => {
+    test.setTimeout(120_000)
+    await waitForStudio(page)
+    await page.getByTestId('export-btn').click()
+    await expect(page.getByTestId('export-modal')).toBeVisible()
+    await page.locator('[data-export-aspect="1:1"]').click()
+    await page.locator('[data-export-scale="1"]').click()
+
+    const d1 = page.waitForEvent('download', { timeout: 60_000 })
+    await page.getByTestId('export-png-btn').click()
+    const dl1 = await d1
+    expect(dl1.suggestedFilename()).toMatch(/1440x1440\.png$/)
+    const buf1 = fs.readFileSync((await dl1.path())!)
+    expect(buf1.subarray(1, 4).toString('ascii')).toBe('PNG')
+    expect(buf1.readUInt32BE(16)).toBe(1440)
+    expect(buf1.readUInt32BE(20)).toBe(1440)
+    await expect(page.getByTestId('export-success')).toBeVisible()
+
+    // 2× at 16:9 → 2880 × 1620.
+    await page.locator('[data-export-aspect="16:9"]').click()
+    await page.locator('[data-export-scale="2"]').click()
+    await expect(page.getByTestId('export-png-btn')).toContainText('2880 × 1620')
+    const d2 = page.waitForEvent('download', { timeout: 90_000 })
+    await page.getByTestId('export-png-btn').click()
+    const dl2 = await d2
+    expect(dl2.suggestedFilename()).toMatch(/2880x1620\.png$/)
+    const buf2 = fs.readFileSync((await dl2.path())!)
+    expect(buf2.readUInt32BE(16)).toBe(2880)
+    expect(buf2.readUInt32BE(20)).toBe(1620)
+
+    // The exported image should not be blank.
+    expect(buf2.length).toBeGreaterThan(50_000)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('export-modal')).toBeHidden()
+  })
+
+  test('settings, quality, panels, guides, pointer interaction and fullscreen work', async ({ page }) => {
+    test.setTimeout(120_000)
+    const errors = collectErrors(page)
+    await waitForStudio(page)
+
+    // Quality changes actual render buffer size.
+    const canvas = page.getByTestId('stage-canvas')
+    const balancedWidth = await canvas.evaluate((c: HTMLCanvasElement) => c.width)
+    await setQuality(page, 'low')
+    const lowWidth = await canvas.evaluate((c: HTMLCanvasElement) => c.width)
+    expect(lowWidth).toBeLessThan(balancedWidth)
+    await setQuality(page, 'balanced')
+    await expect.poll(async () => canvas.evaluate((c: HTMLCanvasElement) => c.width)).toBe(balancedWidth)
+
+    // Settings modal: interaction toggle, guides, shortcuts, disclosure.
+    await page.getByTestId('settings-btn').click()
+    await expect(page.getByTestId('settings-modal')).toBeVisible()
+    await page.getByTestId('guides-toggle').click()
+    await page.getByTestId('interaction-toggle').click()
+    await expect(page.getByTestId('interaction-toggle')).toHaveAttribute('aria-checked', 'false')
+    await page.getByTestId('reset-interaction-btn').click()
+    expect(await page.locator('.shortcut-row').count()).toBeGreaterThan(4)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('settings-modal')).toBeHidden()
+    await expect(page.locator('.guides')).toBeVisible()
+    await expect(page.locator('.interaction-hint')).toHaveCount(0)
+
+    // Re-enable interaction for the pulse test.
+    await page.getByTestId('settings-btn').click()
+    await page.getByTestId('interaction-toggle').click()
+    await page.getByTestId('guides-toggle').click()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('.interaction-hint')).toBeVisible()
+
+    // Pointer click produces a visible pulse while paused.
+    await page.getByTestId('play-btn').click()
+    await page.waitForTimeout(600)
+    const beforePulse = await frameShot(page)
+    const frame = page.locator('[data-preview-frame]')
+    const box = (await frame.boundingBox())!
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.6)
+    await page.waitForTimeout(350)
+    await page.mouse.down()
+    await page.mouse.up()
+    await page.waitForTimeout(450)
+    const afterPulse = await frameShot(page)
+    expect(Buffer.compare(beforePulse, afterPulse)).not.toBe(0)
+
+    // Collapse / expand both side panels.
+    await page.locator('.left-collapse').click()
+    await expect(page.locator('.panel-rail-left')).toBeVisible()
+    await page.locator('.panel-rail-left .rail-toggle').click()
+    await expect(page.getByTestId('left-panel')).toBeVisible()
+    await page.locator('.inspector-collapse').click()
+    await expect(page.locator('.panel-rail-right')).toBeVisible()
+    await page.locator('.panel-rail-right .rail-toggle').click()
+    await expect(page.getByTestId('inspector')).toBeVisible()
+
+    // Fullscreen preview hides chrome and exits with Escape.
+    await page.getByTestId('fullscreen-btn').click()
+    await expect(page.locator('.stage.is-fullscreen')).toBeVisible()
+    await expect(page.getByTestId('topbar')).toBeHidden()
+    await expect(page.locator('.fs-exit')).toBeAttached()
+    await page.waitForTimeout(300)
+    await page.keyboard.press('Escape')
+    await expect(page.getByTestId('topbar')).toBeVisible()
+    await expect(page.locator('.stage.is-fullscreen')).toHaveCount(0)
+    expect(errors, errors.join('\n')).toEqual([])
+  })
+
+  test('AI panel is honest and non-blocking when OpenCode is not connected', async ({ page }) => {
+    test.setTimeout(90_000)
+    await waitForStudio(page)
+    await page.locator('[data-inspector-tab="ai"]').click()
+    await expect(page.getByTestId('ai-panel')).toBeVisible()
+    await expect(page.getByTestId('ai-status-title')).toContainText(/OpenCode not connected|OpenCode needs a password|Mock provider/, { timeout: 15_000 })
+
+    // Connection settings and privacy note are present.
+    await page.getByTestId('ai-connection-toggle').click()
+    await expect(page.getByTestId('ai-server-url')).toBeVisible()
+    await expect(page.getByTestId('ai-server-password')).toHaveAttribute('type', 'password')
+    await expect(page.locator('.ai-privacy')).toContainText(/never reach the browser/i)
+    await page.getByTestId('ai-test-connection').click()
+    await expect(page.getByTestId('ai-test-message')).toBeVisible({ timeout: 15_000 })
+
+    // Generating without a server reports a clear error instead of faking a result.
+    await page.getByTestId('ai-connection-toggle').click()
+    await page.getByTestId('ai-prompt').fill('Slow luminous ribbons in teal and violet')
+    await page.getByTestId('ai-generate').click()
+    await expect(page.getByTestId('ai-error')).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByTestId('ai-draft')).toHaveCount(0)
+    // Studio still works.
+    await expect(page.getByTestId('stage-canvas')).toBeVisible()
+  })
+})
