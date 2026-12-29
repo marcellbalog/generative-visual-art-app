@@ -21,7 +21,22 @@ const ids = only.length
       'hyperspace',
       'infiniteBloom',
       'fireworkFinale',
+      'sunforge',
+      'neonRain',
+      'abyssalDrift',
+      'clockworkCosmos',
+      'aetherium',
     ]
+const waits = {
+  particleConstellation: 6500,
+  infiniteBloom: 6500,
+  fireworkFinale: 5500,
+  sunforge: 5500,
+  neonRain: 7500,
+  abyssalDrift: 5500,
+  clockworkCosmos: 5500,
+  aetherium: 11000,
+}
 
 const browser = await chromium.launch({
   channel: 'chrome',
@@ -43,10 +58,10 @@ for (const id of ids) {
     const card = page.locator(`[data-preset-id="${id}"]`)
     await card.scrollIntoViewIfNeeded()
     await card.click()
-    await page.waitForTimeout(id === 'particleConstellation' || id === 'infiniteBloom' ? 6500 : 4200)
+    await page.waitForTimeout(waits[id] ?? 4200)
     // Collapse nothing; capture the canvas frame only.
     const frame = page.locator('[data-preview-frame]')
-    await frame.screenshot({ path: `e2e-artifacts/presets/${id}.png` })
+    await frame.screenshot({ path: `e2e-artifacts/presets/${id}.png`, timeout: 180000 })
     console.log('captured', id, await page.locator('.stage-chip-title').innerText().catch(() => ''))
   } catch (err) {
     console.log('FAILED', id, err.message)

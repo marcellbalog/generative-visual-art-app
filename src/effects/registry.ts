@@ -15,6 +15,10 @@ import { HYPERSPACE_SHADER } from './glsl/hyperspace'
 import { INFINITE_BLOOM_SHADER } from './glsl/infiniteBloom'
 import { FIREWORK_FINALE_SHADER } from './glsl/fireworkFinale'
 import { SUNFORGE_SHADER } from './glsl/sunforge'
+import { NEON_RAIN_SHADER } from './glsl/neonRain'
+import { ABYSSAL_DRIFT_SHADER } from './glsl/abyssalDrift'
+import { CLOCKWORK_COSMOS_SHADER } from './glsl/clockworkCosmos'
+import { AETHERIUM_SHADER } from './glsl/aetherium'
 
 export interface EffectFamilyInfo {
   type: EffectType
@@ -474,6 +478,95 @@ export const PRESETS: PresetDefinition[] = [
       ...colorParams('solar-forge'),
     ],
   },
+  {
+    id: 'neonRain',
+    name: 'Neon Rain',
+    type: 'proceduralField',
+    category: 'Worlds',
+    system: 'One-point perspective cyberpunk avenue',
+    description: 'A rain-slick avenue between canyon walls of lit towers and buzzing neon glyphs. Hover cars streak toward a neon eclipse while every sign and window shimmers in the puddles under falling rain. Click to ripple the wet street.',
+    defaultSeed: 44719,
+    defaultPaletteId: 'neon-monsoon',
+    durationSeconds: 14,
+    interactive: true,
+    params: [
+      sel('speed', 'Forward motion', '1', [['0', 'Hovering'], ['1', 'Cruising'], ['2', 'Racing'], ['3', 'Blitz']], 'Motion', 'Forward travel down the avenue. Each step advances one more full streetscape per loop, so the drive stays seamless.'),
+      num('wet', 'Street wetness', 0, 1.4, 1.0, { group: 'Street', variant: [0.65, 1.3], description: 'Strength of the mirror-like wet reflections across the asphalt.' }),
+      num('rain', 'Rainfall', 0, 1.5, 1.0, { group: 'Street', variant: [0.45, 1.35], description: 'Density and brightness of the falling rain streaks.' }),
+      num('neon', 'Neon intensity', 0.4, 1.8, 1.0, { group: 'Neon', variant: [0.7, 1.5], description: 'Brightness of the shopfronts, signs and glowing awnings.' }),
+      num('traffic', 'Hover traffic', 0, 4, 4, { step: 1, group: 'Sky', variant: [2, 4], variantStep: 1, description: 'Number of hover cars crossing the sky each loop.' }),
+      num('fog', 'Street haze', 0.3, 1.6, 1.0, { group: 'Sky', variant: [0.6, 1.4], description: 'Depth of the glowing haze that swallows the far end of the avenue.' }),
+      ...colorParams('neon-monsoon'),
+    ],
+  },
+  {
+    id: 'abyssalDrift',
+    name: 'Abyssal Drift',
+    type: 'proceduralField',
+    category: 'Organic',
+    system: 'Bioluminescent jellyfish shoal',
+    description: 'A luminous jellyfish shoal drifts through a deep-sea cathedral of god rays and plankton. Translucent bells pulse, scalloped rims glow and ruffled oral arms and fine tentacles sway in the current. Click to send a pressure wave through the shoal.',
+    defaultSeed: 57341,
+    defaultPaletteId: 'abyssal-bloom',
+    durationSeconds: 14,
+    interactive: true,
+    params: [
+      num('jellies', 'Jellyfish', 2, 6, 5, { step: 1, group: 'Shoal', variant: [3, 6], variantStep: 1, description: 'How many jellyfish drift through the frame.' }),
+      num('size', 'Bell size', 0.65, 1.35, 1.0, { group: 'Shoal', variant: [0.82, 1.2], description: 'Overall size of the jellyfish.' }),
+      sel('pulse', 'Bell rhythm', '2', [['1', 'Slow'], ['2', 'Flowing'], ['3', 'Quickening']], 'Shoal', 'Pulses of every bell per animation loop.'),
+      num('tentacles', 'Tentacle length', 0.5, 1.5, 1.0, { group: 'Bells', variant: [0.72, 1.32], description: 'Length of the trailing tentacles and frilly oral arms.' }),
+      num('sway', 'Current sway', 0.3, 1.6, 1.0, { group: 'Bells', variant: [0.6, 1.4], description: 'How strongly the ocean current bends and drifts the shoal.' }),
+      num('glow', 'Bioluminescence', 0.5, 1.7, 1.0, { group: 'Light', variant: [0.75, 1.45], description: 'Radiance of the bells, rims and tentacles.' }),
+      num('shafts', 'God rays', 0, 1.5, 0.9, { group: 'Ocean', variant: [0.45, 1.3], description: 'Strength of the sunlight shafts and surface glow overhead.' }),
+      num('plankton', 'Plankton drift', 0, 1.2, 0.7, { group: 'Ocean', variant: [0.35, 1.05], description: 'Density and sparkle of bioluminescent plankton and bokeh.' }),
+      ...colorParams('abyssal-bloom'),
+    ],
+  },
+  {
+    id: 'clockworkCosmos',
+    name: 'Clockwork Cosmos',
+    type: 'proceduralField',
+    category: 'Geometry',
+    system: 'Brass orrery & meshing gear train',
+    description: 'A magnificent brass orrery turning in the dark: skeletonised gears, bevels, rivets and jewel bearings mesh around a great sun gear while an engraved astrolabe ring, hour jewels and a golden rule circle behind them. Click to send a shockwave through the clockwork.',
+    defaultSeed: 68311,
+    defaultPaletteId: 'orrery-brass',
+    durationSeconds: 16,
+    interactive: true,
+    params: [
+      num('size', 'Mechanism scale', 0.72, 1.22, 1.0, { group: 'Mechanism', variant: [0.86, 1.14], description: 'Overall size of the gear train.' }),
+      sel('spin', 'Spin speed', '2', [['0', 'Seized (still)'], ['1', 'Steady 1×'], ['2', 'Whirling 2×'], ['3', 'Frenzy 3×']], 'Mechanism', 'Whole turns of the sun gear (and astrolabe rule) per animation loop. All nine gears turn: the four satellites mesh at 1.5× in reverse, the two pinions at 2× in reverse, and the two side gears turn with the sun gear.'),
+      num('polish', 'Brass polish', 0.3, 1.5, 1.0, { group: 'Metal', variant: [0.65, 1.35], description: 'Strength of the bevel highlights, sheen and jewel sparkles.' }),
+      num('relief', 'Relief & shadow', 0.3, 1.5, 1.0, { group: 'Metal', variant: [0.65, 1.35], description: 'Depth of the cast shadows and the raised, three-dimensional gear relief.' }),
+      num('engraving', 'Astrolabe engraving', 0, 1.5, 1.0, { group: 'Astrolabe', variant: [0.55, 1.35], description: 'Brightness of the engraved astrolabe ring, ticks, jewels and golden rule.' }),
+      num('glow', 'Gilded glow', 0.4, 1.6, 1.0, { group: 'Astrolabe', variant: [0.75, 1.4], description: 'Warm bloom of the brass and astrolabe.' }),
+      num('dust', 'Gold dust', 0, 1, 0.65, { group: 'Astrolabe', variant: [0.25, 1.0], description: 'Drifting golden dust motes and soft bokeh in the workshop light.' }),
+      ...colorParams('orrery-brass'),
+    ],
+  },
+  {
+    id: 'aetherium',
+    name: 'Aetherium',
+    type: 'proceduralField',
+    category: 'Worlds',
+    system: 'Ray-marched 3D gyroscope relic & mirror floor',
+    description: 'A true 3D ray-marched relic: a faceted crystal octahedron burns inside four precessing, rippling chrome rings while luminous satellites orbit around them. An orbiting camera reveals a ringed ice giant, and the black mirror floor reflects the whole artifact through liquid ripples. Click to pulse the mirror and flare the crystal.',
+    defaultSeed: 92741,
+    defaultPaletteId: 'aetherium',
+    durationSeconds: 16,
+    interactive: true,
+    params: [
+      num('zoom', 'Artifact scale', 0.75, 1.25, 1.0, { group: 'Camera', variant: [0.86, 1.14], description: 'Optical zoom toward the floating relic.' }),
+      sel('orbit', 'Camera orbit', '1', [['0', 'Still'], ['1', 'Orbiting'], ['2', 'Sweeping']], 'Camera', 'Revolutions of the camera around the relic per animation loop.'),
+      sel('spin', 'Ring precession', '1', [['0', 'Still'], ['1', 'Turning'], ['2', 'Whirling']], 'Relic', 'Precession speed of the chrome gyroscope rings per loop.'),
+      num('core', 'Crystal core', 0.55, 1.45, 1.0, { group: 'Relic', variant: [0.8, 1.3], description: 'Size of the faceted crystal octahedron at the heart of the rings.' }),
+      num('rings', 'Ring luminance', 0.3, 1.8, 1.0, { group: 'Relic', variant: [0.65, 1.45], description: 'Glow of the crystal rim, chrome edge light and floor engravings.' }),
+      num('polish', 'Chrome polish', 0.3, 1.5, 1.0, { group: 'Relic', variant: [0.65, 1.35], description: 'Reflection strength and sharpness of the chrome rings and crystal.' }),
+      num('mirror', 'Floor mirror', 0, 1.25, 1.0, { group: 'World', variant: [0.65, 1.2], description: 'Reflectivity of the rippling black mirror floor.' }),
+      num('sky', 'Deep-space sky', 0, 1.2, 0.9, { group: 'World', variant: [0.55, 1.15], description: 'Richness of the nebula, stars, ringed planet and cosmic dust.' }),
+      ...colorParams('aetherium'),
+    ],
+  },
 ]
 
 const PRESET_MAP: Record<string, PresetDefinition> = Object.fromEntries(PRESETS.map((p) => [p.id, p]))
@@ -499,7 +592,7 @@ export function getPresetsByCategory(category: string): PresetDefinition[] {
   return PRESETS.filter((p) => p.category === category)
 }
 
-export const PRESET_CATEGORIES = ['All', 'Flow', 'Fluid', 'Geometry', 'Particles', 'Organic', 'Patterns', 'Cosmic', 'Light', 'Fractal'] as const
+export const PRESET_CATEGORIES = ['All', 'Flow', 'Fluid', 'Geometry', 'Particles', 'Organic', 'Patterns', 'Cosmic', 'Light', 'Fractal', 'Worlds'] as const
 
 export function getPresetShader(presetId: string): string {
   switch (presetId) {
@@ -533,6 +626,14 @@ export function getPresetShader(presetId: string): string {
       return FIREWORK_FINALE_SHADER
     case 'sunforge':
       return SUNFORGE_SHADER
+    case 'neonRain':
+      return NEON_RAIN_SHADER
+    case 'abyssalDrift':
+      return ABYSSAL_DRIFT_SHADER
+    case 'clockworkCosmos':
+      return CLOCKWORK_COSMOS_SHADER
+    case 'aetherium':
+      return AETHERIUM_SHADER
     default:
       throw new Error(`Unknown shader preset: ${presetId}`)
   }

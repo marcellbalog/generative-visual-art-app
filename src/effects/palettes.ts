@@ -42,6 +42,26 @@ export const CURATED_PALETTES: CuratedPalette[] = [
     colors: ['#090203', '#3D0A05', '#B62A0B', '#FF8A1E', '#FFF3B8'],
   },
   {
+    id: 'neon-monsoon',
+    name: 'Neon Monsoon',
+    colors: ['#03030B', '#160A3D', '#FF2E88', '#22D8FF', '#FFF4D6'],
+  },
+  {
+    id: 'abyssal-bloom',
+    name: 'Abyssal Bloom',
+    colors: ['#010714', '#081B45', '#1D52C9', '#38E0CE', '#FF8FD8'],
+  },
+  {
+    id: 'orrery-brass',
+    name: 'Orrery Brass',
+    colors: ['#041017', '#0B2B35', '#6B4A24', '#E3A23C', '#FFF2C2'],
+  },
+  {
+    id: 'aetherium',
+    name: 'Aetherium',
+    colors: ['#04050F', '#132257', '#5A7BD8', '#B7E9FF', '#FFF4E0'],
+  },
+  {
     id: 'aurora-jade',
     name: 'Aurora Jade',
     colors: ['#03070F', '#072A36', '#17A589', '#86F0C6', '#E9E4FF'],

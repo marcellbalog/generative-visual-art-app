@@ -55,6 +55,10 @@ vec2 sfLoop(vec2 q, float theta, float span, float h, float width, float off, fl
   float w = width * (0.62 + 0.5 * strands);
   float dd = d + (strands - 0.5) * width * 0.55;
   float core = exp(-pow(dd / w, 2.0));
+  // A second, thinner twisted filament braids around the main flux rope.
+  float db = d + width * 1.05 * sin(arc * 4.0 + off * 3.1 + ang * 2.0) * (0.4 + 0.6 * bend);
+  float braid = exp(-pow(db / (w * 0.62), 2.0)) * 0.62;
+  core = max(core, braid) + 0.28 * core * braid;
   float halo = exp(-d / (w * 4.2)) * 0.55 + exp(-d / (w * 10.0)) * 0.24;
   // Fade the feet into the chromosphere.
   float feet = smoothstep(1.04, 0.84, abs(u));
@@ -73,7 +77,7 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   float sd = gSeed * 0.013 + 1.7;
   vec2 ptr = toDesign(gPointer);
   float turns = floor(u_spin + 0.5);
-  float pxq = 2.0 / (gResolution.y * 0.8 * max(u_size, 0.5));
+  float pxq = 2.0 / (gResolution.y * 0.74 * max(u_size, 0.5));
 
   vec3 cDeep = pal(0.22);
   vec3 cMid = pal(0.55);
@@ -81,7 +85,7 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   vec3 cWhite = mix(pal(0.985), vec3(1.0), 0.55);
   vec3 cRed = mix(cDeep, cMid, 0.45);
 
-  float fitR = 0.8 / max(gAspect, 1.0);
+  float fitR = 0.74 / max(gAspect, 1.0);
   float R = fitR * u_size * (1.0 + 0.022 * gAudioBass + 0.016 * gAudioBeat);
   vec2 c = vec2(0.0, 0.015 * fitR);
   vec2 q = (p - c) / R;
@@ -207,17 +211,22 @@ vec4 renderEffect(vec2 uv, vec2 p) {
     float theta;
     if (i == 0) theta = 2.15;
     else if (i == 1) theta = 0.82;
-    else if (i == 2) theta = -0.34;
-    else if (i == 3) theta = -2.25;
-    else if (i == 4) theta = 3.02;
-    else theta = 1.5;
+    else if (i == 2) theta = -0.42;
+    else if (i == 3) theta = -1.82;
+    else if (i == 4) theta = 3.04;
+    else theta = 1.62;
     theta += 0.2 * (h1 - 0.5) + sd * 0.23;
     float span = 0.2 + 0.15 * h2;
     float h = 0.3 + 0.26 * h1;
     if (i == 0) {
-      span = 0.31 + 0.1 * h2;
-      h = 0.5 + 0.1 * h1;
+      span = 0.3 + 0.09 * h2;
+      h = 0.38 + 0.08 * h1;
     }
+    // Keep arches near the top and bottom of the frame from being cropped.
+    float low = smoothstep(-0.25, -1.1, sin(theta));
+    float high = smoothstep(0.25, 0.8, sin(theta));
+    h *= mix(1.0, 0.52, low) * mix(1.0, 0.58, high);
+    span *= mix(1.0, 0.9, low) * mix(1.0, 0.88, high);
     float grow = 0.9 + 0.1 * sin(ang * 2.0 + fi * 1.7 + sd) + 0.05 * gAudioBass;
     vec2 lp = sfLoop(q, theta, span, h * grow, loopW, fi * 1.7 + sd, ang);
     float vis = smoothstep(0.985, 1.035, r);

@@ -17,7 +17,23 @@ const PRESETS = [
   ['hyperspace', 'Hyperspace'],
   ['infiniteBloom', 'Infinite Bloom'],
   ['fireworkFinale', 'Firework Finale'],
+  ['sunforge', 'Sunforge'],
+  ['neonRain', 'Neon Rain'],
+  ['abyssalDrift', 'Abyssal Drift'],
+  ['clockworkCosmos', 'Clockwork Cosmos'],
+  ['aetherium', 'Aetherium'],
 ]
+const PRESET_WAITS = {
+  particleConstellation: 3600,
+  infiniteBloom: 3600,
+  gargantua: 3600,
+  fireworkFinale: 3000,
+  sunforge: 3000,
+  neonRain: 6200,
+  abyssalDrift: 3000,
+  clockworkCosmos: 2800,
+  aetherium: 6200,
+}
 
 fs.mkdirSync('docs/screenshots/presets', { recursive: true })
 const browser = await chromium.launch({
@@ -35,8 +51,8 @@ await page.goto('http://localhost:5173', { waitUntil: 'domcontentloaded' })
 await page.waitForSelector('[data-testid="stage-canvas"]', { timeout: 30000 })
 await page.waitForTimeout(3500)
 // Wait for all preset thumbnails so the library looks complete in screenshots.
-for (let i = 0; i < 60; i++) {
-  if ((await page.locator('.preset-thumb img').count()) >= 15) break
+for (let i = 0; i < 200; i++) {
+  if ((await page.locator('.preset-thumb img').count()) >= 20) break
   await page.waitForTimeout(500)
 }
 await page.waitForTimeout(1500)
@@ -51,9 +67,8 @@ for (const [id, name] of PRESETS) {
   if ((await page.locator('.stage-chip-title').innerText().catch(() => '')) !== name) {
     console.log('title mismatch', id, await page.locator('.stage-chip-title').innerText().catch(() => ''))
   }
-  const heavy = id === 'particleConstellation' || id === 'infiniteBloom' || id === 'gargantua'
-  await page.waitForTimeout(heavy ? 3600 : 2200)
-  await page.locator('[data-preview-frame]').screenshot({ path: `docs/screenshots/presets/${id}.png` })
+  await page.waitForTimeout(PRESET_WAITS[id] ?? 2200)
+  await page.locator('[data-preview-frame]').screenshot({ path: `docs/screenshots/presets/${id}.png`, timeout: 180000 })
   console.log('saved preset', id)
 }
 

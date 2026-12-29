@@ -59,7 +59,19 @@ describe('preset registry', () => {
   })
 
   it('ships the showcase presets with curated palettes and shader sources', () => {
-    const showcase = ['gargantua', 'voltaicTempest', 'prismCathedral', 'hyperspace', 'infiniteBloom', 'fireworkFinale']
+    const showcase = [
+      'gargantua',
+      'voltaicTempest',
+      'prismCathedral',
+      'hyperspace',
+      'infiniteBloom',
+      'fireworkFinale',
+      'sunforge',
+      'neonRain',
+      'abyssalDrift',
+      'clockworkCosmos',
+      'aetherium',
+    ]
     for (const id of showcase) {
       const preset = PRESETS.find((p) => p.id === id)
       expect(preset, id).toBeTruthy()
@@ -68,9 +80,9 @@ describe('preset registry', () => {
       expect(getPresetShader(id).length, id).toBeGreaterThan(3000)
       expect(preset!.params.length, id).toBeGreaterThanOrEqual(7)
     }
-    expect(PRESETS).toHaveLength(15)
+    expect(PRESETS).toHaveLength(20)
     const categories = new Set(PRESETS.map((p) => p.category))
-    for (const cat of ['Cosmic', 'Light', 'Fractal']) expect(categories.has(cat as never), cat).toBe(true)
+    for (const cat of ['Cosmic', 'Light', 'Fractal', 'Worlds']) expect(categories.has(cat as never), cat).toBe(true)
   })
 
   it('builds canonical recipes from every preset', () => {
