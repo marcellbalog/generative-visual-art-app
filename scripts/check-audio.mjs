@@ -111,13 +111,13 @@ const on2 = await frameShot()
 results.reactsAgainWhenOn = Buffer.compare(on1, on2) !== 0
 
 // Exercise every preset with live audio to ensure all audio-aware shaders compile and run.
-const presets = ['chromaticCurrent', 'liquidSilk', 'nebulaBloom', 'auroraVeil', 'tidalInterference', 'kaleidoBloom', 'topographicReverie', 'particleConstellation', 'organicCells']
+const presets = ['chromaticCurrent', 'liquidSilk', 'nebulaBloom', 'auroraVeil', 'tidalInterference', 'kaleidoBloom', 'topographicReverie', 'particleConstellation', 'organicCells', 'gargantua', 'voltaicTempest', 'prismCathedral', 'hyperspace', 'infiniteBloom']
 for (const id of presets) {
   const card = page.locator(`[data-preset-id="${id}"]`)
   await card.scrollIntoViewIfNeeded()
   await card.click()
-  await page.waitForTimeout(id === 'particleConstellation' ? 1700 : 950)
-  if (id === 'tidalInterference' || id === 'particleConstellation' || id === 'liquidSilk') {
+  await page.waitForTimeout(id === 'particleConstellation' || id === 'infiniteBloom' ? 1900 : 1250)
+  if (id === 'tidalInterference' || id === 'particleConstellation' || id === 'liquidSilk' || id === 'gargantua' || id === 'voltaicTempest' || id === 'infiniteBloom') {
     await page.locator('[data-preview-frame]').screenshot({ path: `e2e-artifacts/audio/reactive-${id}.png` })
   }
 }

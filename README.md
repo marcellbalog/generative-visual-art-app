@@ -2,7 +2,7 @@
 
 A desktop-first generative visual art playground. Create, explore, combine, animate and export procedural artwork in real time — no GLSL required.
 
-LumaForge is a local-first creative instrument: nine curated procedural presets across four genuinely different rendering systems, typed controls generated from schemas, a real layer stack, constrained randomization, four-up **Variations**, **Snapshots** with A/B compare, autosaved projects in IndexedDB, clean high-resolution PNG (and experimental WebM) export, and an optional **OpenCode** creative assistant that produces validated, previewable visual recipes.
+LumaForge is a local-first creative instrument: fourteen curated procedural presets across four genuinely different rendering systems — including five showcase shaders (a lensed black hole, a plasma storm, prismatic stained glass, a warp-gate tunnel and a 4D quaternion Julia fractal) — typed controls generated from schemas, a real layer stack, constrained randomization, four-up **Variations**, **Snapshots** with A/B compare, autosaved projects in IndexedDB, clean high-resolution PNG (and experimental WebM) export, and an optional **OpenCode** creative assistant that produces validated, previewable visual recipes.
 
 ![LumaForge studio](docs/screenshots/studio-home.png)
 
@@ -80,7 +80,7 @@ In production mode the Node bridge serves the static `dist/` folder, so a single
 | `npm run build` | Typecheck, Vite client build, compile server to `dist-server/` |
 | `npm start` | Serve `dist/` + `/api` from the compiled bridge |
 | `npm run typecheck` | TypeScript check for client and server |
-| `npm test` | Vitest unit tests (65 tests) |
+| `npm test` | Vitest unit tests (66 tests) |
 | `npm run test:e2e` | Playwright core studio tests (self-contained; starts/stops servers) |
 | `npm run test:e2e:ai-mock` | AI + snapshots e2e against the mock provider (self-contained) |
 | `npm run test:e2e:opencode-fake` | Manual OpenCode server SDK path against a protocol-compatible fake server |
@@ -103,8 +103,14 @@ In production mode the Node bridge serves the static `dist/` folder, so a single
 | ![Tidal Interference](docs/screenshots/presets/tidalInterference.png) | ![Kaleido Bloom](docs/screenshots/presets/kaleidoBloom.png) |
 | **Topographic Reverie** | **Particle Constellation** |
 | ![Topographic Reverie](docs/screenshots/presets/topographicReverie.png) | ![Particle Constellation](docs/screenshots/presets/particleConstellation.png) |
-| **Organic Cells** | **Variations** |
-| ![Organic Cells](docs/screenshots/presets/organicCells.png) | ![Variations dialog](docs/screenshots/variations.png) |
+| **Organic Cells** | **Gargantua** |
+| ![Organic Cells](docs/screenshots/presets/organicCells.png) | ![Gargantua](docs/screenshots/presets/gargantua.png) |
+| **Voltaic Tempest** | **Prism Cathedral** |
+| ![Voltaic Tempest](docs/screenshots/presets/voltaicTempest.png) | ![Prism Cathedral](docs/screenshots/presets/prismCathedral.png) |
+| **Hyperspace** | **Infinite Bloom** |
+| ![Hyperspace](docs/screenshots/presets/hyperspace.png) | ![Infinite Bloom](docs/screenshots/presets/infiniteBloom.png) |
+| **Variations** | **Studio at 1280 × 720** |
+| ![Variations dialog](docs/screenshots/variations.png) | ![Studio 1280x720](docs/screenshots/studio-1280x720.png) |
 
 More: [Music reactivity dialog](docs/screenshots/music-reactivity.png) · [OpenCode app connection](docs/screenshots/ai-opencode-app.png) · [Layers + particle overlay](docs/screenshots/layers-stack.png) · [Fullscreen preview](docs/screenshots/fullscreen.png) · [1280 × 720 layout](docs/screenshots/studio-1280x720.png)
 
@@ -124,7 +130,7 @@ All screenshots are real renders captured from the running app in headless Chrom
 - **Music reactivity** — the top-bar **Music** button opens a dialog that makes the artwork react to music playing on the computer (system/tab audio, an audio input such as Stereo Mix, a local audio file, or a built-in demo loop). See [Music reactivity](#music-reactivity-audio-reactive-mode).
 - **Fullscreen preview** (`F` or the top-bar button): hides all chrome, shows a minimal transport that fades away when idle; `Esc` exits.
 
-### Presets (9 across 4 visual systems)
+### Presets (14 across 4 visual systems and 10 categories)
 
 | Preset | Category | System | What it is |
 | --- | --- | --- | --- |
@@ -137,6 +143,21 @@ All screenshots are real renders captured from the running app in headless Chrom
 | **Topographic Reverie** | Patterns | Wave pattern | Glowing contour lines, index contours, terraced elevation tinting and hillshade relief drifting over an imaginary terrain. |
 | **Particle Constellation** | Particles | Particle system | GPU particle ribbons integrating a deterministic, time-periodic vector field (differential swirl + gradient-noise curl + pointer gravity + pulse push) with gradient-faded trails and head flares. |
 | **Organic Cells** | Organic | Cellular organic | Deterministic cellular tissue shader: two scales of warped Voronoi membrane fields, pulsing nuclei and fine tissue networks. **Labeled accurately:** this is a cellular/Voronoi approximation, not a ping-pong PDE reaction–diffusion solver. |
+| **Gargantua** | Cosmic | Procedural field | A supermassive black hole: a pitch-black event horizon ringed by a razor-thin photon ring, a Doppler-beamed accretion disk whose far side is lensed into a blazing arch over the shadow, lensed starlight dragged into Einstein arcs, and twin polar jets. |
+| **Voltaic Tempest** | Light | Procedural field | A blinding plasma orb spitting jagged, forking electric tendrils across lightning-lit storm clouds, with a thrumming corona, crackling forks and drifting static sparks. |
+| **Prism Cathedral** | Light | Procedural field | A shattered nave of dichroic glass: Voronoi shards that each disperse light into a travelling spectrum, framed by glowing seams, diamond glints, internal caustics and god rays around a central starburst. |
+| **Hyperspace** | Cosmic | Procedural field | A plunging warp-gate tunnel: segmented rings/polygons and comet-like star streaks rush past spiralling plasma walls toward a blazing vanishing point. Hovering steers the tunnel. |
+| **Infinite Bloom** | Fractal | Procedural field | A living 2D slice through a 4D quaternion Julia set. The slice plane tumbles through four dimensions over the loop, so the fractal folds and re-forms with glowing escape contours and orbit-trap lacework. |
+
+**Showcase presets in more detail**
+
+- **Gargantua** — tunable horizon size, disk tilt, rotation (still / orbiting / whirling), plasma turbulence, Doppler beaming, gravitational lensing, photon ring, polar jets and lensed starfield. The pointer acts as a small wandering light; clicking sends a pulse ring. With music: bass swells the horizon and disk, mids churn the turbulence, highs make the lensed stars sparkle, and beats flash the photon ring and send a light-echo shockwave rippling outward.
+- **Voltaic Tempest** — tunable arc count, tendril reach, electric turbulence, fork crackle, core size, glow and storm-cloud visibility. Tendrils bend toward the pointer like an electrode and click pulses crackle outward. With music: beats surge the arcs, core and forks and fire a shockwave ring; bass swells arcs and clouds; mids sway the tendrils.
+- **Prism Cathedral** — tunable shard scale, colour flow (still / flowing / surging palette cycles), seam glow, god rays, starburst and sparkle. The pointer becomes a second light in the glass. With music: beats flash the seams, central starburst and a shock ring through the shards; highs drive glints and caustics.
+- **Hyperspace** — tunable warp speed (four steps that change how many gates rush past per loop), gate density, gate geometry (rings, squares, hexagons, octagons), tunnel twist, energy walls, gate glow, star streaks and core blaze. The vanishing point leans toward the pointer and clicks emit a pulse ring. With music: beats flash the gates/core and launch a shock ring down the tunnel; bass swells core and walls; highs sharpen star streaks.
+- **Infinite Bloom** — tunable zoom, 4D tumble rate, colour flow, filigree detail and contour bands, with the quaternion constant gently jittered by the layer seed so different seeds explore neighbouring fractals. With music: bass wobbles the 4D slice plane, beats flare the escape glow and send a shock ring; highs brighten the trap lace.
+
+The five showcase presets introduced the **Cosmic**, **Light** and **Fractal** categories and four curated palettes: **Gargantua** (deep space → plum → burgundy → molten orange → cream), **Spectral Glass** (navy → teal → electric blue → violet → cream), **Prism Noir** (ink → violet → magenta → amber → ivory) and **Quasar Jade** (abyss → deep teal → jade → gold → ivory). They are ordinary layers: randomize, variations, locks, layering with blend modes, snapshots, undo/redo, AI recipes, PNG/WebM export and music reactivity all apply. The heavier raymarch-style shaders (Gargantua's two disk noise fields, Infinite Bloom's 42 quaternion iterations, Voltaic Tempest's per-filament loop) cost more GPU time than the original presets — use the **Low** quality tier or smaller windows on weak GPUs.
 
 Every preset has its own parameter schema, seed, duration, default curated palette and thumbnail rendered with the real engine.
 
@@ -211,7 +232,7 @@ Play music on your computer and the artwork moves with it. Click **Music** in th
 
 **Browser / OS notes:** system-audio capture depends on the browser picker and OS (Chrome/Edge on Windows is the most capable; tab audio works broadly). The Audio input and Audio file sources work wherever Web Audio does. Microphones pick up room sound — use a lower intensity. Clicking **Stop audio** (or the browser's "Stop sharing" control) ends capture immediately.
 
-**Verification:** the audio DSP, built-in demo generator, Web Audio engine, dialog UI, all nine presets with live audio, paused-canvas reactivity, reactivity toggle, Stop, and WAV file decode/play/pause were verified in headless Chrome (`scripts/check-audio.mjs` plus the music reactivity test in `e2e/studio.spec.ts`). Actual OS-level system-audio sharing through the browser's screen-share picker cannot be automated headlessly, so that picker flow uses standard browser APIs but is not covered by automated tests.
+**Verification:** the audio DSP, built-in demo generator, Web Audio engine, dialog UI, all fourteen presets with live audio (including the five showcase shaders), paused-canvas reactivity, reactivity toggle, Stop, and WAV file decode/play/pause were verified in headless Chrome (`scripts/check-audio.mjs` plus the music reactivity test in `e2e/studio.spec.ts`). Actual OS-level system-audio sharing through the browser's screen-share picker cannot be automated headlessly, so that picker flow uses standard browser APIs but is not covered by automated tests.
 
 ---
 
@@ -318,7 +339,7 @@ src/
     common/                    Modal, Toasts, Logo
   effects/
     registry.ts                Preset definitions, parameter descriptors, shader lookup
-    palettes.ts                12 curated palettes + helpers
+    palettes.ts                16 curated palettes + helpers
     factory.ts                 Layer/recipe/project builders
     renderControls.ts          Global composition control descriptors + ranges
     glsl/                      common utilities + one shader per preset + particle shaders
@@ -366,7 +387,7 @@ docs/screenshots/              Captured screenshots referenced above
 npm run typecheck                 # client + server TypeScript
 npm test                          # Vitest unit tests
 npm run build                     # typecheck + production client + compiled server
-npm run test:e2e                  # Playwright core studio incl. music reactivity (9 tests)
+npm run test:e2e                  # Playwright core studio incl. music reactivity and all 14 presets (9 tests)
 npm run test:e2e:ai-mock          # Playwright AI + snapshots with mock provider (4 tests)
 npm run test:e2e:opencode-fake    # Playwright manual OpenCode server SDK path vs fake server (2 tests)
 npm run test:e2e:opencode-service # Playwright OpenCode app service path vs fake desktop service (1 test)
@@ -374,9 +395,9 @@ npm run test:e2e:opencode-service # Playwright OpenCode app service path vs fake
 
 The e2e runners are self-contained: they start the required dev stack (and fake OpenCode server / fake desktop service) when the ports are free, wait until ready, run Playwright, and clean up. The core and manual-server modes set `LUMAFORGE_DISABLE_LOCAL_SERVICE=1` so a real OpenCode app on your machine cannot change those deterministic tests; the new `opencode-service` mode points `LUMAFORGE_OPENCODE_SERVICE_FILE` at the fake service's registration file. Playwright is configured to use the locally installed **Google Chrome** channel with software WebGL flags (SwiftShader) so it runs on machines without a GPU; if you don't have Chrome, install Playwright's Chromium (`npx playwright install chromium`) and remove `channel: 'chrome'` in `playwright.config.ts`.
 
-### Unit test coverage (65 tests, 7 files)
+### Unit test coverage (66 tests, 7 files)
 
-- `tests/recipe.test.ts` — registry integrity (9 presets / 4 families, descriptor sanity), recipe building for every preset, strict validation (unknown presets/types/params/blends/palettes rejected), clamping, palette consistency, lock-key filtering, duplicate-id handling, recipe structure limits, project round-trip, legacy migration, malformed files, corrupt snapshot skipping, curated palette ordering.
+- `tests/recipe.test.ts` — registry integrity (14 presets / 4 families / 10 categories, descriptor sanity; the five showcase presets have curated palettes, shader sources and full parameter sets), recipe building for every preset, strict validation (unknown presets/types/params/blends/palettes rejected), clamping, palette consistency, lock-key filtering, duplicate-id handling, recipe structure limits, project round-trip, legacy migration, malformed files, corrupt snapshot skipping, curated palette ordering.
 - `tests/randomize.test.ts` — determinism, lock enforcement (numeric/seed/palette/full-layer), value bounds across all presets, palette consistency, multi-layer independence, four distinct named variations, input immutability.
 - `tests/aiValidation.test.ts` — catalog validity, server structural validation (clamping, rejections, locked-parameter stripping, family-change rejection, JSON extraction from fenced/chatty replies), mock provider outputs (create/modify/variations/explain), client recipe building, modify patch isolation and lock preservation.
 - `tests/db.test.ts` — IndexedDB repository CRUD ordering and full-document round trip (fake-indexeddb).
@@ -386,7 +407,7 @@ The e2e runners are self-contained: they start the required dev stack (and fake 
 
 ### Playwright e2e coverage
 
-- **`e2e/studio.spec.ts` (9 tests, normal mode)** — first launch; all 9 presets render and are pairwise visually distinct with zero console/page errors; live controls + numeric entry + reset + locks + Randomize + undo/redo + Variations apply; layer add/blend/opacity/toggle/reorder/duplicate/remove; transport pause/scrub/speed/duration/loop/restart; project rename/edit autosave across reload, export JSON, duplicate, delete with confirmation, auto-regenerate, import, invalid import error, Revert checkpoint; PNG export dimensions verified from PNG headers at 1× (1440×1440) and 2× (2880×1620); quality affects canvas buffer size; settings toggles, guides, pointer pulse changes pixels, panel collapse, fullscreen enter/exit; AI offline states are honest and non-blocking; music reactivity (paused artwork driven by the built-in demo loop, live meters, reactivity toggle off → static, on → reactive, Stop → static, zero console errors).
+- **`e2e/studio.spec.ts` (9 tests, normal mode)** — first launch; all 14 presets render (and every one of their thumbnails is generated) and are pairwise visually distinct with zero console/page errors; live controls + numeric entry + reset + locks + Randomize + undo/redo + Variations apply; layer add/blend/opacity/toggle/reorder/duplicate/remove; transport pause/scrub/speed/duration/loop/restart; project rename/edit autosave across reload, export JSON, duplicate, delete with confirmation, auto-regenerate, import, invalid import error, Revert checkpoint; PNG export dimensions verified from PNG headers at 1× (1440×1440) and 2× (2880×1620); quality affects canvas buffer size; settings toggles, guides, pointer pulse changes pixels, panel collapse, fullscreen enter/exit; AI offline states are honest and non-blocking; music reactivity (paused artwork driven by the built-in demo loop, live meters, reactivity toggle off → static, on → reactive, Stop → static, zero console errors).
 - **`e2e/ai-mock.spec.ts` (4 tests, mock bridge)** — create draft preview/discard/regenerate/apply/undo; modify keeps locked values and only edits selected layer; four variation previews + apply, explain and directions replies; snapshot create/rename/compare/exit/apply/restore/persist across reload.
 - **`e2e/opencode-real-provider.spec.ts` (2 tests, manual server SDK code + fake protocol server, flaky-first-reply enabled)** — discovery, password-required state, wrong password rejection, correct password, model inventory, JSON repair retry, create → preview → apply → undo with validated layers, modify selected layer, plain-text explain.
 - **`e2e/opencode-service.spec.ts` (1 test, simple app-service path + fake OpenCode desktop service, Basic auth + flaky first JSON reply)** — zero-config service discovery and version/default-model status, "no URL/password needed" note, provider-grouped model picker with free/API-credit tags and deprecated/disabled filtering, effort/variant picker, variant sent in the stateless one-shot request, repair retry, create → preview → apply → undo, targeted modify → apply, plain-text explain, zero console errors.
@@ -398,22 +419,23 @@ Environment: Windows, Node v25.3.0, npm 11.6.2, headless Google Chrome via Playw
 | Check | Result |
 | --- | --- |
 | `npm run typecheck` | Passed (0 errors, client + server) |
-| `npm test` | Passed — 7 files, **65 / 65 tests** |
-| `npm run build` | Passed — Vite client bundle + compiled server |
+| `npm test` | Passed — 7 files, **66 / 66 tests** |
+| `npm run build` | Passed — Vite client bundle + compiled server (bundle verified to contain all five new presets) |
+| Production bundle check (`npm start` + headless Chrome) | Passed — the built app lists **14 presets**, the **Cosmic** filter returns Gargantua + Hyperspace, selecting **Gargantua** renders with zero console errors; `scripts/check-prod.mjs` returned HTTP 200, canvas 824×740, `/api/health` ok |
 | `npm start` production smoke (`scripts/check-prod.mjs` → `http://127.0.0.1:8787`) | Passed — HTTP 200, built app loaded, canvas 824×740, `/api/health` ok, no console errors; the final run reported AI status `connected` to the real local OpenCode app service (v2.7.0) discovered automatically. (With the OpenCode app closed, the same check reports the honest `not-running` state + setup guidance, as covered by the offline e2e test.) |
 | One-click launcher (`run-lumaforge.cmd --no-browser`, `node scripts/launch.mjs --no-browser`) | Passed — rebuilt stale sources automatically, skipped install/build when up to date, started the server and served the app + API, reused an already-running instance, fell back to port 8788 when 8787 was occupied by a non-LumaForge server, and `--mock` started the labeled mock provider. The "Node.js missing" message branch in the `.cmd` / `.command` wrappers was code-reviewed but not exercised (Node is installed here) |
-| `npm run test:e2e` | Passed — **9 / 9 tests** (includes music reactivity) |
+| `npm run test:e2e` | Passed — **9 / 9 tests** (includes music reactivity; the first test renders and compares all 14 presets and waits for all 14 thumbnails) |
 | `npm run test:e2e:ai-mock` | Passed — **4 / 4 tests** |
 | `npm run test:e2e:opencode-fake` | Passed — **2 / 2 tests** (manual OpenCode server SDK path, deliberate invalid first reply → repair retry) |
 | `npm run test:e2e:opencode-service` | Passed — **1 / 1 test** (OpenCode app service path via `@opencode/client` against the fake desktop service: discovery, Basic auth, grouped models/tags, variants, stateless one-shot generation, repair retry, create/modify/explain); re-run after the final settings text edit: passed again |
 | Live OpenCode app check (`scripts/check-real-opencode.ts` through the running production bridge, default config) | Passed — auto-discovered the real local OpenCode background service v2.7.0; 33 real chat models mapped (24 `opencode-go`, 9 `opencode`), default `DeepSeek V4.1 Flash 1214`; real create request returned a validated 2-layer recipe **"Teal Violet Quiet Aurora"** (Chromatic Current + Aurora Veil, Screen 45%); real explain returned HTTP 200 text. One earlier attempt hit a transient service 502 that succeeded on retry |
-| Music reactivity verification (`scripts/check-audio.mjs`) | Passed — built-in demo loop: meter bars active (bass/low/mid/high/air), paused canvas changes while music plays, static when reactivity is toggled off, reactive again when back on, static after Stop, **0 console/shader errors with live audio across all 9 presets**; WAV file source decodes/plays/pauses/resumes with active meters; system-audio button enabled (`getDisplayMedia` available) but the OS picker flow itself was not automated |
+| Music reactivity verification (`scripts/check-audio.mjs`) | Passed — built-in demo loop: meter bars active (bass/low/mid/high/air), paused canvas changes while music plays, static when reactivity is toggled off, reactive again when back on, static after Stop, **0 console/shader errors with live audio across all 14 presets** (the five new showcase shaders included); WAV file source decodes/plays/pauses/resumes with active meters; system-audio button enabled (`getDisplayMedia` available) but the OS picker flow itself was not automated |
 | WebM loop recording check (`scripts/check-webm.mjs`) | Passed — browser supports `MediaRecorder`; recorded a 6 s loop at 1280×1150 and downloaded a valid WebM (EBML magic `1a45dfa3`); only ~36 KB under software rendering because real-time capture drops frames at low FPS |
-| Visual QA | All nine presets and key screens inspected as screenshots; several presets were iteratively re-tuned (see git-less history in the shader constants): Chromatic Current redesigned twice, Liquid Silk de-crumpled, Nebula Bloom core contained, Tidal/Kaleido/Organic exposure corrected after first renders were washed out |
+| Visual QA | All fourteen presets and key screens inspected as screenshots. Original presets were iteratively re-tuned earlier (Chromatic Current redesigned twice, Liquid Silk de-crumpled, Nebula Bloom core contained, Tidal/Kaleido/Organic exposure corrected after first renders washed out). The five showcase shaders were tuned over multiple screenshot passes: Gargantua exposure/disk streak structure/Doppler balance, Voltaic Tempest thinner jagged arcs + violet halos, Prism Cathedral exposure/glass depth/caustics, Hyperspace exposure + palette switch to `electric-dawn`, and Infinite Bloom fixing far-field escape brightness + interior exposure. Every new preset was also checked at a second moment in its loop |
 
 ### Visual QA notes
 
-- Screenshots of all presets, Variations, Layers, Export, Snapshots, Settings, AI draft, the Music reactivity dialog, the live OpenCode app connection and Fullscreen were captured at 1440×900 and 1280×720 (`docs/screenshots/`, plus working captures in the git-ignored `e2e-artifacts/`). The music-reactivity meters and live status were visually inspected while the demo loop played, and the AI connection screenshot shows the real discovered service and model. The 1280×720 layout (now including the top-bar Music button and Revert) was re-verified for no horizontal overflow (`scripts/check-1280.mjs`).
+- Screenshots of all 14 presets (including each new showcase preset), Variations, Layers, Export, Snapshots, Settings, AI draft, the Music reactivity dialog, the live OpenCode app connection and Fullscreen were captured at 1440×900 and 1280×720 (`docs/screenshots/`, plus working captures in the git-ignored `e2e-artifacts/`). The music-reactivity meters and live status were visually inspected while the demo loop played, and the AI connection screenshot shows the real discovered service and model. The 1280×720 layout (now including the top-bar Music button and Revert) was re-verified for no horizontal overflow (`scripts/check-1280.mjs`).
 - Because rendering was only available through headless software WebGL in this environment, **frame rate on real GPU hardware was not benchmarked**; the 60 FPS target is addressed by design (quality tiers, DPR caps, demand-driven paused rendering, no per-frame React state) but should be treated as unmeasured on your hardware.
 
 ---
@@ -425,7 +447,8 @@ Environment: Windows, Node v25.3.0, npm 11.6.2, headless Google Chrome via Playw
 - **WebGPU** is not implemented; rendering uses Three.js `WebGLRenderer` (WebGL 2) deliberately.
 - **Real OpenCode connectivity** — the simple app-service path was verified live against the real OpenCode app service on this machine for discovery, model listing, one real create generation and one explain call. The deterministic automated suites (including repair-retry, modify, variation and the manual-server `@opencode-ai/sdk` path, whose CLI was not on PATH) run against protocol-compatible fakes. Real-model output quality varies by model, occasional transient service errors are shown honestly with Try again, and protocol drift in future OpenCode versions is possible; the bridge reports connection/auth/model errors clearly (including billing/free-limit/training guidance) rather than faking success.
 - **AI Variations mode** and **AI draft preview/discard/regenerate** were exercised with the mock provider; Create/Modify/Explain were exercised through the real provider code against the fake desktop service and fake manual server, and a real Create + Explain call succeeded live through the OpenCode app service. Real-model behaviour depends on the selected model and its instruction-following.
-- **Performance** on hardware GPUs was not measured (software WebGL only in this environment).
+- **Performance** on hardware GPUs was not measured (software WebGL only in this environment). The five showcase shaders are noticeably heavier than the original nine — Gargantua evaluates the accretion-disk noise twice per pixel, Voltaic Tempest loops over up to nine filaments + forks, and Infinite Bloom runs up to 42 quaternion multiplications per pixel — so on integrated GPUs prefer the Low quality tier for those presets.
+- **Showcase shaders are real-time approximations, not physical simulations.** Gargantua uses an analytic screen-space lensing warp, a projected near-side disk and a lensed halo rather than full general-relativistic ray tracing; Prism Cathedral fakes prisms with Voronoi facets and palette dispersion rather than path-traced refraction; Voltaic Tempest draws deterministic procedural filaments rather than a plasma simulation. Infinite Bloom does iterate a genuine quaternion Julia set (z → z² + c in 4D) but renders a rotating 2D slice through it, not a 3D/4D volume.
 - **Layer reordering** uses accessible up/down buttons; drag-and-drop reordering is not implemented.
 - **WebM recording** is video-only, real-time and labeled experimental; there is no audio and no frame-exact offline encoding. PNG export is the precision path.
 - **Transparent background export** is not supported or claimed.

@@ -11,6 +11,11 @@ const PRESET_IDS = [
   ['topographicReverie', 'Topographic Reverie'],
   ['particleConstellation', 'Particle Constellation'],
   ['organicCells', 'Organic Cells'],
+  ['gargantua', 'Gargantua'],
+  ['voltaicTempest', 'Voltaic Tempest'],
+  ['prismCathedral', 'Prism Cathedral'],
+  ['hyperspace', 'Hyperspace'],
+  ['infiniteBloom', 'Infinite Bloom'],
 ] as const
 
 function collectErrors(page: Page): string[] {
@@ -47,7 +52,7 @@ async function setQuality(page: Page, quality: 'low' | 'balanced' | 'high') {
 
 test.describe('LumaForge studio', () => {
   test('first launch loads the studio, renders every preset distinctly and logs no errors', async ({ page }) => {
-    test.setTimeout(150_000)
+    test.setTimeout(300_000)
     const errors = collectErrors(page)
     await waitForStudio(page)
 
@@ -55,11 +60,11 @@ test.describe('LumaForge studio', () => {
     await expect(page.getByTestId('project-name')).toHaveValue(/Chromatic Current/)
     await expect(page.locator('.stage-chip-title')).toHaveText('Chromatic Current')
 
-    // Preset library discovers all nine presets with rendered thumbnails.
-    await expect(page.locator('[data-preset-id]')).toHaveCount(9)
+    // Preset library discovers all fourteen presets with rendered thumbnails.
+    await expect(page.locator('[data-preset-id]')).toHaveCount(14)
     await expect
-      .poll(async () => page.locator('.preset-thumb img').count(), { timeout: 40_000 })
-      .toBeGreaterThanOrEqual(9)
+      .poll(async () => page.locator('.preset-thumb img').count(), { timeout: 60_000 })
+      .toBeGreaterThanOrEqual(14)
 
     const frames = new Map<string, Buffer>()
     for (const [id, name] of PRESET_IDS) {
@@ -67,8 +72,10 @@ test.describe('LumaForge studio', () => {
       await card.scrollIntoViewIfNeeded()
       await card.click()
       await expect(page.locator('.stage-chip-title')).toHaveText(name)
-      // Allow shader compilation + a few frames of animation.
-      await page.waitForTimeout(id === 'particleConstellation' ? 3200 : 1800)
+      // Allow shader compilation + a few frames of animation (heavier GPU
+      // workloads and the software-GL test runner need a little longer).
+      const heavy = id === 'particleConstellation' || id === 'infiniteBloom' || id === 'gargantua'
+      await page.waitForTimeout(heavy ? 3400 : 2000)
       const shot = await frameShot(page)
       frames.set(id, shot)
       fs.mkdirSync('e2e-artifacts/presets', { recursive: true })

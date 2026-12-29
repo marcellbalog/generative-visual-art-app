@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PRESETS, EFFECT_FAMILIES } from '../src/effects/registry'
+import { PRESETS, EFFECT_FAMILIES, getPresetShader } from '../src/effects/registry'
 import { createLayerFromPreset, createRecipeFromPreset, createStarterProject, makeDefaultParams } from '../src/effects/factory'
 import { CURATED_PALETTES, getPaletteColors } from '../src/effects/palettes'
 import {
@@ -56,6 +56,21 @@ describe('preset registry', () => {
         }
       }
     }
+  })
+
+  it('ships the five showcase presets with curated palettes and shader sources', () => {
+    const showcase = ['gargantua', 'voltaicTempest', 'prismCathedral', 'hyperspace', 'infiniteBloom']
+    for (const id of showcase) {
+      const preset = PRESETS.find((p) => p.id === id)
+      expect(preset, id).toBeTruthy()
+      expect(getPaletteColors(preset!.defaultPaletteId), id).toHaveLength(5)
+      expect(getPresetShader(id), id).toContain('renderEffect')
+      expect(getPresetShader(id).length, id).toBeGreaterThan(3000)
+      expect(preset!.params.length, id).toBeGreaterThanOrEqual(7)
+    }
+    expect(PRESETS).toHaveLength(14)
+    const categories = new Set(PRESETS.map((p) => p.category))
+    for (const cat of ['Cosmic', 'Light', 'Fractal']) expect(categories.has(cat as never), cat).toBe(true)
   })
 
   it('builds canonical recipes from every preset', () => {

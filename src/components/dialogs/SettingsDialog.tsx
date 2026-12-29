@@ -149,7 +149,7 @@ export function SettingsDialog() {
           <Compass size={15} /> About LumaForge
         </h3>
         <p className="field-hint">
-          LumaForge v1.0 — a local-first generative visual art studio. Real-time WebGL 2 rendering with Three.js, nine
+          LumaForge v1.0 — a local-first generative visual art studio. Real-time WebGL 2 rendering with Three.js, fourteen
           procedural presets across four effect families, deterministic seeds, music-reactive animation (computer audio,
           audio inputs, local files or a built-in demo loop), IndexedDB persistence and optional OpenCode creative
           assistance (auto-discovers the OpenCode app&apos;s local service, or connects to a manual local server) through a

@@ -5,7 +5,7 @@ export type EffectType = 'proceduralField' | 'particleField' | 'wavePattern' | '
 
 export type BlendMode = 'normal' | 'add' | 'screen' | 'multiply'
 
-export type Category = 'Flow' | 'Fluid' | 'Geometry' | 'Particles' | 'Organic' | 'Patterns'
+export type Category = 'Flow' | 'Fluid' | 'Geometry' | 'Particles' | 'Organic' | 'Patterns' | 'Cosmic' | 'Light' | 'Fractal'
 
 export type AspectRatio = 'viewport' | '16:9' | '1:1' | '9:16'
 

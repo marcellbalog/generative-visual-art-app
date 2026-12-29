@@ -15,6 +15,11 @@ const ids = only.length
       'topographicReverie',
       'particleConstellation',
       'organicCells',
+      'gargantua',
+      'voltaicTempest',
+      'prismCathedral',
+      'hyperspace',
+      'infiniteBloom',
     ]
 
 const browser = await chromium.launch({
@@ -37,7 +42,7 @@ for (const id of ids) {
     const card = page.locator(`[data-preset-id="${id}"]`)
     await card.scrollIntoViewIfNeeded()
     await card.click()
-    await page.waitForTimeout(id === 'particleConstellation' ? 6500 : 4200)
+    await page.waitForTimeout(id === 'particleConstellation' || id === 'infiniteBloom' ? 6500 : 4200)
     // Collapse nothing; capture the canvas frame only.
     const frame = page.locator('[data-preview-frame]')
     await frame.screenshot({ path: `e2e-artifacts/presets/${id}.png` })

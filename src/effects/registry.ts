@@ -8,6 +8,11 @@ import { TIDAL_INTERFERENCE_SHADER } from './glsl/tidalInterference'
 import { KALEIDO_BLOOM_SHADER } from './glsl/kaleidoBloom'
 import { TOPOGRAPHIC_REVERIE_SHADER } from './glsl/topographicReverie'
 import { ORGANIC_CELLS_SHADER } from './glsl/organicCells'
+import { GARGANTUA_SHADER } from './glsl/gargantua'
+import { VOLTAIC_TEMPEST_SHADER } from './glsl/voltaicTempest'
+import { PRISM_CATHEDRAL_SHADER } from './glsl/prismCathedral'
+import { HYPERSPACE_SHADER } from './glsl/hyperspace'
+import { INFINITE_BLOOM_SHADER } from './glsl/infiniteBloom'
 
 export interface EffectFamilyInfo {
   type: EffectType
@@ -311,6 +316,116 @@ export const PRESETS: PresetDefinition[] = [
       ...colorParams('rose-quartz'),
     ],
   },
+  {
+    id: 'gargantua',
+    name: 'Gargantua',
+    type: 'proceduralField',
+    category: 'Cosmic',
+    system: 'Relativistic accretion disk',
+    description: 'A supermassive black hole: an incandescent accretion disk wraps a pitch-black horizon, its far side lensed into a blazing halo around a razor-thin photon ring while swallowed starlight swirls past.',
+    defaultSeed: 73129,
+    defaultPaletteId: 'gargantua',
+    durationSeconds: 16,
+    interactive: true,
+    params: [
+      num('horizon', 'Horizon size', 0.12, 0.36, 0.22, { step: 0.005, group: 'Singularity', variant: [0.17, 0.29], variantStep: 0.005, description: 'Shadow radius of the black hole.' }),
+      num('tilt', 'Disk tilt', 0.07, 0.5, 0.19, { step: 0.005, group: 'Disk', variant: [0.11, 0.3], variantStep: 0.005, description: 'How openly the accretion disk is inclined toward the camera.' }),
+      sel('spin', 'Disk rotation', '1', [['0', 'Still'], ['1', 'Orbiting'], ['2', 'Whirling']], 'Disk', 'Whole turns of the disk per animation loop.'),
+      num('turbulence', 'Plasma turbulence', 0.3, 1.8, 1.0, { group: 'Disk', variant: [0.6, 1.4], description: 'Detail and contrast of the turbulent filaments in the disk.' }),
+      num('beaming', 'Doppler beaming', 0, 1, 0.68, { group: 'Light', variant: [0.35, 1.0], description: 'Brightness and colour asymmetry between the approaching and receding sides.' }),
+      num('lensing', 'Gravitational lensing', 0, 1.4, 1.0, { group: 'Light', variant: [0.65, 1.3], description: 'How strongly the hole bends and drags the background sky.' }),
+      num('ring', 'Photon ring', 0, 2, 1.0, { group: 'Light', variant: [0.6, 1.5], description: 'Intensity of the razor-thin photon ring around the shadow.' }),
+      num('jet', 'Polar jets', 0, 1, 0.45, { group: 'Light', variant: [0.1, 0.9], description: 'Relativistic plasma jets fired along the rotation axis.' }),
+      num('stars', 'Lensed starfield', 0, 1, 0.7, { group: 'Details', variant: [0.35, 1.0], description: 'Density of the background stars smeared into Einstein arcs.' }),
+      ...colorParams('gargantua'),
+    ],
+  },
+  {
+    id: 'voltaicTempest',
+    name: 'Voltaic Tempest',
+    type: 'proceduralField',
+    category: 'Light',
+    system: 'Volumetric plasma discharges',
+    description: 'A blinding plasma core spits forking electric tendrils across lightning-lit storm clouds, crackling with fork arcs, static sparks and a thrumming corona.',
+    defaultSeed: 59417,
+    defaultPaletteId: 'spectral-glass',
+    durationSeconds: 12,
+    interactive: true,
+    params: [
+      num('arcs', 'Arc filaments', 4, 9, 7, { step: 1, group: 'Discharge', variant: [5, 9], variantStep: 1, description: 'Number of main plasma tendrils radiating from the core.' }),
+      num('reach', 'Tendril reach', 0.6, 1.5, 1.0, { group: 'Discharge', variant: [0.8, 1.3], description: 'How far the tendrils stretch across the storm.' }),
+      num('turbulence', 'Electric turbulence', 0.3, 1.8, 1.0, { group: 'Discharge', variant: [0.6, 1.4], description: 'How wildly the discharges snake and the clouds churn.' }),
+      num('crackle', 'Fork crackle', 0, 1, 0.65, { group: 'Discharge', variant: [0.25, 1.0], description: 'Strength of the thinner forked branches that peel off each tendril.' }),
+      num('core', 'Plasma core', 0.4, 1.8, 1.0, { group: 'Core', variant: [0.7, 1.4], description: 'Size of the central plasma orb and its corona.' }),
+      num('glow', 'Plasma glow', 0.4, 2, 1.0, { group: 'Light', variant: [0.65, 1.5], description: 'Intensity of the electric halos around arcs and core.' }),
+      num('clouds', 'Storm clouds', 0, 1, 0.6, { group: 'Atmosphere', variant: [0.25, 0.95], description: 'Visibility of the swirling storm-cloud banks.' }),
+      ...colorParams('spectral-glass'),
+    ],
+  },
+  {
+    id: 'prismCathedral',
+    name: 'Prism Cathedral',
+    type: 'proceduralField',
+    category: 'Light',
+    system: 'Faceted prismatic glass',
+    description: 'A shattered nave of dichroic glass where every facet breaks light into a travelling spectrum, stitched together by luminous seams, diamond glints and god rays pouring from a central starburst.',
+    defaultSeed: 84517,
+    defaultPaletteId: 'prism-noir',
+    durationSeconds: 14,
+    interactive: true,
+    params: [
+      num('scale', 'Shard scale', 0.5, 1.9, 1.0, { group: 'Glass', variant: [0.75, 1.4], description: 'Density of the stained-glass shards.' }),
+      sel('flow', 'Colour flow', '1', [['0', 'Still'], ['1', 'Flowing'], ['2', 'Surging']], 'Glass', 'How many spectral cycles sweep through the glass per loop.'),
+      num('seams', 'Luminous seams', 0.2, 1.6, 1.0, { group: 'Glass', variant: [0.6, 1.4], description: 'Brightness of the glowing leading between shards.' }),
+      num('rays', 'God rays', 0, 1.5, 0.9, { group: 'Light', variant: [0.5, 1.3], description: 'Strength of the volumetric light beams from the rose window.' }),
+      num('glow', 'Starburst', 0, 2, 1.0, { group: 'Light', variant: [0.65, 1.5], description: 'Intensity of the central light and its diffraction spikes.' }),
+      num('sparkle', 'Glints & sparkle', 0, 1, 0.65, { group: 'Light', variant: [0.3, 1.0], description: 'Twinkling diamond glints on the shards.' }),
+      ...colorParams('prism-noir'),
+    ],
+  },
+  {
+    id: 'hyperspace',
+    name: 'Hyperspace',
+    type: 'proceduralField',
+    category: 'Cosmic',
+    system: 'Warp-gate vortex tunnel',
+    description: 'A plunging warp tunnel: segmented light gates and comet-like star streaks rush past plasma walls toward a blazing vanishing point. Move the pointer to steer the tunnel.',
+    defaultSeed: 46701,
+    defaultPaletteId: 'electric-dawn',
+    durationSeconds: 12,
+    interactive: true,
+    params: [
+      sel('speed', 'Warp speed', '2', [['1', 'Drift'], ['2', 'Cruise'], ['3', 'Surge'], ['4', 'Overdrive']], 'Motion', 'How many gates rush past per animation loop.'),
+      num('gates', 'Gate density', 0.6, 1.8, 1.0, { group: 'Tunnel', variant: [0.75, 1.4], description: 'Number of concentric warp gates along the tunnel.' }),
+      sel('sym', 'Gate geometry', '6', [['0', 'Rings'], ['4', 'Squares'], ['6', 'Hexagons'], ['8', 'Octagons']], 'Tunnel', 'Cross-section shape of the rushing gates.'),
+      num('twist', 'Tunnel twist', 0, 2.5, 1.0, { group: 'Tunnel', variant: [0.3, 2.0], description: 'How strongly the walls and star streaks spiral down the tunnel.' }),
+      num('walls', 'Energy walls', 0, 1.5, 0.9, { group: 'Energy', variant: [0.5, 1.3], description: 'Brightness of the plasma streaming along the tunnel walls.' }),
+      num('beam', 'Gate glow', 0.4, 2, 1.0, { group: 'Energy', variant: [0.65, 1.5], description: 'Intensity of the segmented warp-gate rings.' }),
+      num('streaks', 'Star streaks', 0, 1.2, 0.8, { group: 'Energy', variant: [0.4, 1.1], description: 'Density and brightness of the streaking stars.' }),
+      num('core', 'Core blaze', 0.4, 1.8, 1.0, { group: 'Energy', variant: [0.7, 1.5], description: 'Size and intensity of the blazing vanishing point.' }),
+      ...colorParams('electric-dawn'),
+    ],
+  },
+  {
+    id: 'infiniteBloom',
+    name: 'Infinite Bloom',
+    type: 'proceduralField',
+    category: 'Fractal',
+    system: '4D quaternion Julia slice',
+    description: 'A living slice through a four-dimensional quaternion Julia set: the plane tumbles through 4D space so the fractal continuously folds and re-forms, glowing with escape contours and orbit-trap lacework.',
+    defaultSeed: 31007,
+    defaultPaletteId: 'quasar-jade',
+    durationSeconds: 16,
+    interactive: true,
+    params: [
+      num('zoom', 'Zoom', 0.6, 1.9, 1.0, { group: 'Fractal', variant: [0.8, 1.5], description: 'Magnification into the quaternion set.' }),
+      sel('tumble', '4D tumble', '2', [['1', 'Drift'], ['2', 'Spin'], ['3', 'Tumble']], 'Fractal', 'How fast the slice plane rotates through the fourth dimension.'),
+      sel('flow', 'Colour flow', '1', [['0', 'Still'], ['1', 'Flowing'], ['2', 'Surging']], 'Fractal', 'How many colour cycles sweep through the contours per loop.'),
+      num('detail', 'Filigree detail', 0, 1, 0.75, { group: 'Light', variant: [0.45, 1.0], description: 'Strength of the glowing orbit-trap lacework.' }),
+      num('bands', 'Contour bands', 0.3, 2, 1.0, { group: 'Light', variant: [0.6, 1.5], description: 'Frequency of the escape-time contour banding.' }),
+      ...colorParams('quasar-jade'),
+    ],
+  },
 ]
 
 const PRESET_MAP: Record<string, PresetDefinition> = Object.fromEntries(PRESETS.map((p) => [p.id, p]))
@@ -336,7 +451,7 @@ export function getPresetsByCategory(category: string): PresetDefinition[] {
   return PRESETS.filter((p) => p.category === category)
 }
 
-export const PRESET_CATEGORIES = ['All', 'Flow', 'Fluid', 'Geometry', 'Particles', 'Organic', 'Patterns'] as const
+export const PRESET_CATEGORIES = ['All', 'Flow', 'Fluid', 'Geometry', 'Particles', 'Organic', 'Patterns', 'Cosmic', 'Light', 'Fractal'] as const
 
 export function getPresetShader(presetId: string): string {
   switch (presetId) {
@@ -356,6 +471,16 @@ export function getPresetShader(presetId: string): string {
       return TOPOGRAPHIC_REVERIE_SHADER
     case 'organicCells':
       return ORGANIC_CELLS_SHADER
+    case 'gargantua':
+      return GARGANTUA_SHADER
+    case 'voltaicTempest':
+      return VOLTAIC_TEMPEST_SHADER
+    case 'prismCathedral':
+      return PRISM_CATHEDRAL_SHADER
+    case 'hyperspace':
+      return HYPERSPACE_SHADER
+    case 'infiniteBloom':
+      return INFINITE_BLOOM_SHADER
     default:
       throw new Error(`Unknown shader preset: ${presetId}`)
   }

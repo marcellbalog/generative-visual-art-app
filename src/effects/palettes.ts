@@ -12,6 +12,26 @@ export const CURATED_PALETTES: CuratedPalette[] = [
     colors: ['#05061A', '#1B1670', '#5B3FE0', '#3FD0E6', '#F6ECFF'],
   },
   {
+    id: 'gargantua',
+    name: 'Gargantua',
+    colors: ['#02030A', '#1A0F33', '#7A2A4E', '#F08A3C', '#FFF1D6'],
+  },
+  {
+    id: 'spectral-glass',
+    name: 'Spectral Glass',
+    colors: ['#02060C', '#0D2B3E', '#1E7FA6', '#8F7BFF', '#FFF4E0'],
+  },
+  {
+    id: 'prism-noir',
+    name: 'Prism Noir',
+    colors: ['#05030C', '#33104F', '#D42C7C', '#FF9F45', '#FFF6E3'],
+  },
+  {
+    id: 'quasar-jade',
+    name: 'Quasar Jade',
+    colors: ['#02070A', '#06303A', '#0E9E8A', '#F2C14E', '#FFF7E0'],
+  },
+  {
     id: 'aurora-jade',
     name: 'Aurora Jade',
     colors: ['#03070F', '#072A36', '#17A589', '#86F0C6', '#E9E4FF'],

@@ -11,6 +11,11 @@ const PRESETS = [
   ['topographicReverie', 'Topographic Reverie'],
   ['particleConstellation', 'Particle Constellation'],
   ['organicCells', 'Organic Cells'],
+  ['gargantua', 'Gargantua'],
+  ['voltaicTempest', 'Voltaic Tempest'],
+  ['prismCathedral', 'Prism Cathedral'],
+  ['hyperspace', 'Hyperspace'],
+  ['infiniteBloom', 'Infinite Bloom'],
 ]
 
 fs.mkdirSync('docs/screenshots/presets', { recursive: true })
@@ -30,7 +35,7 @@ await page.waitForSelector('[data-testid="stage-canvas"]', { timeout: 30000 })
 await page.waitForTimeout(3500)
 // Wait for all preset thumbnails so the library looks complete in screenshots.
 for (let i = 0; i < 60; i++) {
-  if ((await page.locator('.preset-thumb img').count()) >= 9) break
+  if ((await page.locator('.preset-thumb img').count()) >= 14) break
   await page.waitForTimeout(500)
 }
 await page.waitForTimeout(1500)
@@ -45,7 +50,8 @@ for (const [id, name] of PRESETS) {
   if ((await page.locator('.stage-chip-title').innerText().catch(() => '')) !== name) {
     console.log('title mismatch', id, await page.locator('.stage-chip-title').innerText().catch(() => ''))
   }
-  await page.waitForTimeout(id === 'particleConstellation' ? 3000 : 1900)
+  const heavy = id === 'particleConstellation' || id === 'infiniteBloom' || id === 'gargantua'
+  await page.waitForTimeout(heavy ? 3600 : 2200)
   await page.locator('[data-preview-frame]').screenshot({ path: `docs/screenshots/presets/${id}.png` })
   console.log('saved preset', id)
 }
