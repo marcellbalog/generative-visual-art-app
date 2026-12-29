@@ -16,6 +16,7 @@ const PRESETS = [
   ['prismCathedral', 'Prism Cathedral'],
   ['hyperspace', 'Hyperspace'],
   ['infiniteBloom', 'Infinite Bloom'],
+  ['fireworkFinale', 'Firework Finale'],
 ]
 
 fs.mkdirSync('docs/screenshots/presets', { recursive: true })
@@ -35,7 +36,7 @@ await page.waitForSelector('[data-testid="stage-canvas"]', { timeout: 30000 })
 await page.waitForTimeout(3500)
 // Wait for all preset thumbnails so the library looks complete in screenshots.
 for (let i = 0; i < 60; i++) {
-  if ((await page.locator('.preset-thumb img').count()) >= 14) break
+  if ((await page.locator('.preset-thumb img').count()) >= 15) break
   await page.waitForTimeout(500)
 }
 await page.waitForTimeout(1500)

@@ -16,6 +16,7 @@ const PRESET_IDS = [
   ['prismCathedral', 'Prism Cathedral'],
   ['hyperspace', 'Hyperspace'],
   ['infiniteBloom', 'Infinite Bloom'],
+  ['fireworkFinale', 'Firework Finale'],
 ] as const
 
 function collectErrors(page: Page): string[] {
@@ -60,11 +61,11 @@ test.describe('LumaForge studio', () => {
     await expect(page.getByTestId('project-name')).toHaveValue(/Chromatic Current/)
     await expect(page.locator('.stage-chip-title')).toHaveText('Chromatic Current')
 
-    // Preset library discovers all fourteen presets with rendered thumbnails.
-    await expect(page.locator('[data-preset-id]')).toHaveCount(14)
+    // Preset library discovers all fifteen presets with rendered thumbnails.
+    await expect(page.locator('[data-preset-id]')).toHaveCount(15)
     await expect
       .poll(async () => page.locator('.preset-thumb img').count(), { timeout: 60_000 })
-      .toBeGreaterThanOrEqual(14)
+      .toBeGreaterThanOrEqual(15)
 
     const frames = new Map<string, Buffer>()
     for (const [id, name] of PRESET_IDS) {
@@ -75,7 +76,7 @@ test.describe('LumaForge studio', () => {
       // Allow shader compilation + a few frames of animation (heavier GPU
       // workloads and the software-GL test runner need a little longer).
       const heavy = id === 'particleConstellation' || id === 'infiniteBloom' || id === 'gargantua'
-      await page.waitForTimeout(heavy ? 3400 : 2000)
+      await page.waitForTimeout(heavy ? 3400 : 2200)
       const shot = await frameShot(page)
       frames.set(id, shot)
       fs.mkdirSync('e2e-artifacts/presets', { recursive: true })

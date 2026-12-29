@@ -32,6 +32,16 @@ export const CURATED_PALETTES: CuratedPalette[] = [
     colors: ['#02070A', '#06303A', '#0E9E8A', '#F2C14E', '#FFF7E0'],
   },
   {
+    id: 'festival',
+    name: 'Festival',
+    colors: ['#050716', '#12355B', '#E0367A', '#FF9E3D', '#FFF6DA'],
+  },
+  {
+    id: 'solar-forge',
+    name: 'Solar Forge',
+    colors: ['#090203', '#3D0A05', '#B62A0B', '#FF8A1E', '#FFF3B8'],
+  },
+  {
     id: 'aurora-jade',
     name: 'Aurora Jade',
     colors: ['#03070F', '#072A36', '#17A589', '#86F0C6', '#E9E4FF'],

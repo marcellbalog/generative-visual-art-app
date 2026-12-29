@@ -58,8 +58,8 @@ describe('preset registry', () => {
     }
   })
 
-  it('ships the five showcase presets with curated palettes and shader sources', () => {
-    const showcase = ['gargantua', 'voltaicTempest', 'prismCathedral', 'hyperspace', 'infiniteBloom']
+  it('ships the showcase presets with curated palettes and shader sources', () => {
+    const showcase = ['gargantua', 'voltaicTempest', 'prismCathedral', 'hyperspace', 'infiniteBloom', 'fireworkFinale']
     for (const id of showcase) {
       const preset = PRESETS.find((p) => p.id === id)
       expect(preset, id).toBeTruthy()
@@ -68,7 +68,7 @@ describe('preset registry', () => {
       expect(getPresetShader(id).length, id).toBeGreaterThan(3000)
       expect(preset!.params.length, id).toBeGreaterThanOrEqual(7)
     }
-    expect(PRESETS).toHaveLength(14)
+    expect(PRESETS).toHaveLength(15)
     const categories = new Set(PRESETS.map((p) => p.category))
     for (const cat of ['Cosmic', 'Light', 'Fractal']) expect(categories.has(cat as never), cat).toBe(true)
   })

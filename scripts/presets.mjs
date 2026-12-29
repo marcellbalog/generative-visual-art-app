@@ -20,6 +20,7 @@ const ids = only.length
       'prismCathedral',
       'hyperspace',
       'infiniteBloom',
+      'fireworkFinale',
     ]
 
 const browser = await chromium.launch({

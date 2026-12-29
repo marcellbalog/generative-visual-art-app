@@ -13,6 +13,8 @@ import { VOLTAIC_TEMPEST_SHADER } from './glsl/voltaicTempest'
 import { PRISM_CATHEDRAL_SHADER } from './glsl/prismCathedral'
 import { HYPERSPACE_SHADER } from './glsl/hyperspace'
 import { INFINITE_BLOOM_SHADER } from './glsl/infiniteBloom'
+import { FIREWORK_FINALE_SHADER } from './glsl/fireworkFinale'
+import { SUNFORGE_SHADER } from './glsl/sunforge'
 
 export interface EffectFamilyInfo {
   type: EffectType
@@ -426,6 +428,52 @@ export const PRESETS: PresetDefinition[] = [
       ...colorParams('quasar-jade'),
     ],
   },
+  {
+    id: 'fireworkFinale',
+    name: 'Firework Finale',
+    type: 'proceduralField',
+    category: 'Light',
+    system: 'Pyrotechnic shells & water reflections',
+    description: 'A night fireworks finale over a rippling bay: rockets climb above a city skyline and burst into peonies, rings, drooping willows and crossettes that crackle, drift and shimmer in the water. Click anywhere to launch your own.',
+    defaultSeed: 60271,
+    defaultPaletteId: 'festival',
+    durationSeconds: 14,
+    interactive: true,
+    params: [
+      num('shells', 'Shells per loop', 3, 7, 5, { step: 1, group: 'Show', variant: [4, 7], variantStep: 1, description: 'How many rockets are launched across one animation loop.' }),
+      num('size', 'Burst size', 0.6, 1.5, 1.0, { group: 'Show', variant: [0.8, 1.3], description: 'Radius of every firework shell.' }),
+      num('gravity', 'Gravity droop', 0.4, 1.8, 1.0, { group: 'Sparks', variant: [0.7, 1.4], description: 'How strongly spent sparks droop toward the horizon.' }),
+      num('trails', 'Spark trails', 0.4, 1.6, 1.0, { group: 'Sparks', variant: [0.7, 1.4], description: 'Length of the glowing trails behind each spark.' }),
+      num('crackle', 'Crackle & glitter', 0, 1, 0.65, { group: 'Sparks', variant: [0.3, 1.0], description: 'Late-life twinkling and popping of the sparks.' }),
+      num('rockets', 'Launch rockets', 0, 1, 0.85, { group: 'Show', variant: [0.4, 1.0], description: 'Brightness of the rising rocket trails.' }),
+      num('skyline', 'City skyline', 0, 1, 0.85, { group: 'Scene', variant: [0.4, 1.0], description: 'Dark city silhouette and lit windows on the horizon.' }),
+      num('water', 'Water reflection', 0, 1, 0.85, { group: 'Scene', variant: [0.5, 1.0], description: 'Strength and rippling of the bay reflections.' }),
+      ...colorParams('festival'),
+    ],
+  },
+  {
+    id: 'sunforge',
+    name: 'Sunforge',
+    type: 'proceduralField',
+    category: 'Cosmic',
+    system: 'Convective star & magnetic prominence arches',
+    description: 'A star seen up close: boiling convection granules and dark sunspots churn across the photosphere, colossal magnetic prominence arches leap off the limb, and the corona streams into deep space. Click to send a shockwave through the corona.',
+    defaultSeed: 81523,
+    defaultPaletteId: 'solar-forge',
+    durationSeconds: 16,
+    interactive: true,
+    params: [
+      num('size', 'Star size', 0.7, 1.15, 1.0, { group: 'Star', variant: [0.88, 1.08], description: 'How much of the frame the star fills.' }),
+      num('surface', 'Convection detail', 0.2, 1.6, 1.0, { group: 'Surface', variant: [0.65, 1.35], description: 'Turbulence and fine granulation of the boiling plasma surface.' }),
+      num('spots', 'Sunspots', 0, 1.3, 0.85, { group: 'Surface', variant: [0.35, 1.15], description: 'Coverage of the cool dark sunspot groups.' }),
+      num('activity', 'Magnetic activity', 0.3, 1.6, 1.0, { group: 'Surface', variant: [0.65, 1.4], description: 'Strength of active regions, filaments and faculae across the surface.' }),
+      num('loops', 'Prominence arches', 2, 6, 4, { step: 1, group: 'Prominences', variant: [3, 6], variantStep: 1, description: 'Number of magnetic plasma arches leaping above the limb.' }),
+      num('corona', 'Corona streamers', 0.3, 1.8, 1.0, { group: 'Corona', variant: [0.6, 1.45], description: 'Brightness and reach of the wispy corona streaming into space.' }),
+      num('flare', 'Lens flare', 0.3, 1.8, 1.0, { group: 'Corona', variant: [0.55, 1.45], description: 'Intensity of the diffraction spikes and anamorphic lens flare.' }),
+      sel('spin', 'Rotation', '1', [['0', 'Still'], ['1', 'Turning'], ['2', 'Rapid']], 'Star', 'Whole turns of the star per animation loop.'),
+      ...colorParams('solar-forge'),
+    ],
+  },
 ]
 
 const PRESET_MAP: Record<string, PresetDefinition> = Object.fromEntries(PRESETS.map((p) => [p.id, p]))
@@ -481,6 +529,10 @@ export function getPresetShader(presetId: string): string {
       return HYPERSPACE_SHADER
     case 'infiniteBloom':
       return INFINITE_BLOOM_SHADER
+    case 'fireworkFinale':
+      return FIREWORK_FINALE_SHADER
+    case 'sunforge':
+      return SUNFORGE_SHADER
     default:
       throw new Error(`Unknown shader preset: ${presetId}`)
   }
