@@ -22,6 +22,9 @@ const PRESET_IDS = [
   ['abyssalDrift', 'Abyssal Drift'],
   ['clockworkCosmos', 'Clockwork Cosmos'],
   ['aetherium', 'Aetherium'],
+  ['infiniteDescent', 'Infinite Descent'],
+  ['stormChaser', 'Storm Chaser'],
+  ['murmuration', 'Murmuration'],
 ] as const
 
 function collectErrors(page: Page): string[] {
@@ -58,9 +61,9 @@ async function setQuality(page: Page, quality: 'low' | 'balanced' | 'high') {
 
 test.describe('LumaForge studio', () => {
   test('first launch loads the studio, renders every preset distinctly and logs no errors', async ({ page }) => {
-    // Twenty presets (several heavy software-WebGL shaders) + thumbnail
+    // Twenty-three presets (several heavy software-WebGL shaders) + thumbnail
     // generation + pairwise frame comparison take several minutes on SwiftShader.
-    test.setTimeout(660_000)
+    test.setTimeout(780_000)
     const errors = collectErrors(page)
     await waitForStudio(page)
 
@@ -68,11 +71,11 @@ test.describe('LumaForge studio', () => {
     await expect(page.getByTestId('project-name')).toHaveValue(/Chromatic Current/)
     await expect(page.locator('.stage-chip-title')).toHaveText('Chromatic Current')
 
-    // Preset library discovers all twenty presets with rendered thumbnails.
-    await expect(page.locator('[data-preset-id]')).toHaveCount(20)
+    // Preset library discovers all twenty-three presets with rendered thumbnails.
+    await expect(page.locator('[data-preset-id]')).toHaveCount(23)
     await expect
-      .poll(async () => page.locator('.preset-thumb img').count(), { timeout: 120_000 })
-      .toBeGreaterThanOrEqual(20)
+      .poll(async () => page.locator('.preset-thumb img').count(), { timeout: 150_000 })
+      .toBeGreaterThanOrEqual(23)
 
     const frames = new Map<string, Buffer>()
     for (const [id, name] of PRESET_IDS) {
@@ -92,6 +95,9 @@ test.describe('LumaForge studio', () => {
         abyssalDrift: 2800,
         clockworkCosmos: 2600,
         aetherium: 7200,
+        infiniteDescent: 3200,
+        stormChaser: 3400,
+        murmuration: 3200,
       }
       await page.waitForTimeout(waitMs[id] ?? 2200)
       const shot = await frameShot(page)

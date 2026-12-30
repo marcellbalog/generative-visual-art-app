@@ -19,6 +19,9 @@ import { NEON_RAIN_SHADER } from './glsl/neonRain'
 import { ABYSSAL_DRIFT_SHADER } from './glsl/abyssalDrift'
 import { CLOCKWORK_COSMOS_SHADER } from './glsl/clockworkCosmos'
 import { AETHERIUM_SHADER } from './glsl/aetherium'
+import { INFINITE_DESCENT_SHADER } from './glsl/infiniteDescent'
+import { STORM_CHASER_SHADER } from './glsl/stormChaser'
+import { MURMURATION_SHADER } from './glsl/murmuration'
 
 export interface EffectFamilyInfo {
   type: EffectType
@@ -567,6 +570,74 @@ export const PRESETS: PresetDefinition[] = [
       ...colorParams('aetherium'),
     ],
   },
+  {
+    id: 'infiniteDescent',
+    name: 'Infinite Descent',
+    type: 'proceduralField',
+    category: 'Fractal',
+    system: 'Log-polar self-similar Gothic cathedral zoom',
+    description: 'An endless fall through a self-similar stained-glass cathedral: pointed arches, leaded jewel panes, rose medallions and fluted columns rush outward forever from a blazing core, never repeating yet looping seamlessly. Click to pulse the singularity.',
+    defaultSeed: 40517,
+    defaultPaletteId: 'violet-singularity',
+    durationSeconds: 16,
+    interactive: true,
+    params: [
+      sel('speed', 'Descent speed', '3', [['1', 'Drift'], ['2', 'Glide'], ['3', 'Plunge'], ['4', 'Abyss']], 'Descent', 'Whole cathedral levels the fall passes through per loop; each level keeps the same architecture at 2.2× scale.'),
+      num('bays', 'Cathedral bays', 5, 14, 8, { step: 1, group: 'Descent', variant: [6, 12], variantStep: 1, description: 'Number of stained-glass bays arranged around the vanishing point.' }),
+      sel('twist', 'Spiral twist', '1', [['-2', 'Counter twist 2×'], ['-1', 'Counter twist 1×'], ['0', 'Straight nave'], ['1', 'Spiral twist'], ['2', 'Double twist'], ['3', 'Triple twist']], 'Descent', 'How many bays each deeper level rotates around the axis, bending the nave into a spiral.'),
+      sel('spin', 'View roll', '1', [['-1', 'Counter roll'], ['0', 'Steady view'], ['1', 'Slow roll'], ['2', 'Barrel roll']], 'Camera', 'Whole turns of the camera around the descent axis per animation loop.'),
+      sel('glass', 'Glass colour flow', '1', [['0', 'Fixed'], ['1', 'Flowing'], ['2', 'Prismatic']], 'Glass', 'How many colour cycles sweep through the stained glass per loop.'),
+      num('glow', 'Stained-glass glow', 0.4, 1.8, 1.0, { group: 'Light', variant: [0.65, 1.45], description: 'Radiance of the backlit panes, rose windows and golden tracery.' }),
+      num('core', 'Singularity blaze', 0.4, 1.8, 1.0, { group: 'Light', variant: [0.65, 1.45], description: 'Size and intensity of the blazing core, halo, anamorphic flare and ghost reflections.' }),
+      num('dust', 'Light motes', 0, 1.2, 0.65, { group: 'Light', variant: [0.25, 1.1], description: 'Density and brightness of the streaking light motes falling outward with the camera.' }),
+      ...colorParams('violet-singularity'),
+    ],
+  },
+  {
+    id: 'stormChaser',
+    name: 'Storm Chaser',
+    type: 'proceduralField',
+    category: 'Worlds',
+    system: 'Banked supercell chase & forked lightning',
+    description: 'Fly beside a rotating supercell at dusk: the horizon banks and swings as the camera circles, a spiral mesocyclone churns overhead, a swaying funnel snakes down to the plains and a wet highway races toward the debris cloud. Forked lightning strikes on schedule and on click while wind-driven rain sweeps past.',
+    defaultSeed: 36847,
+    defaultPaletteId: 'tempest-dusk',
+    durationSeconds: 14,
+    interactive: true,
+    params: [
+      sel('flight', 'Chase motion', '1', [['0', 'Hover'], ['1', 'Circling'], ['2', 'Turbulent']], 'Camera', 'How strongly the chase plane banks and pans around the storm each loop.'),
+      num('clouds', 'Cloud deck', 0.5, 1.4, 1.0, { group: 'Storm', variant: [0.75, 1.3], description: 'Coverage and thickness of the swirling mesocyclone cloud deck.' }),
+      num('turbulence', 'Storm turbulence', 0.3, 1.8, 1.0, { group: 'Storm', variant: [0.6, 1.4], description: 'How wildly the cloud field churns, the funnel snakes and the camera shakes.' }),
+      num('funnel', 'Funnel size', 0.6, 1.5, 1.0, { group: 'Storm', variant: [0.8, 1.3], description: 'Width of the condensation funnel and its ground debris skirt.' }),
+      num('lightning', 'Lightning power', 0.5, 1.8, 1.0, { group: 'Electric', variant: [0.75, 1.5], description: 'Brightness of the forked lightning channels and the flashes they throw through the clouds and rain.' }),
+      num('glow', 'Sunset glow', 0.4, 1.6, 1.0, { group: 'Atmosphere', variant: [0.65, 1.4], description: 'Warmth and strength of the sunset afterglow along the horizon and cloud rims.' }),
+      num('rain', 'Rainfall', 0, 1.5, 1.0, { group: 'Atmosphere', variant: [0.45, 1.35], description: 'Density of the wind-driven rain streaking across the view.' }),
+      ...colorParams('tempest-dusk'),
+    ],
+  },
+  {
+    id: 'murmuration',
+    name: 'Murmuration',
+    type: 'proceduralField',
+    category: 'Particles',
+    system: 'Analytic polar-grid starling flock',
+    description: 'A twilight murmuration of starlings moving as one living thing: thousands of golden wings orbit a drifting heart in flowing, ribbon-carved waves while the sunset glows over hills and a glinting marsh. The pointer opens a wind pocket in the flock and clicks blow it outward.',
+    defaultSeed: 72931,
+    defaultPaletteId: 'starlight-amber',
+    durationSeconds: 16,
+    interactive: true,
+    params: [
+      sel('motion', 'Flock rhythm', '1', [['1', 'Circling'], ['2', 'Swirling'], ['3', 'Storm']], 'Motion', 'Whole turns of the flock around its drifting heart per animation loop.'),
+      sel('form', 'Flock form', '1', [['1', 'River of wings'], ['2', 'Twin spirals'], ['3', 'Crescent storm']], 'Motion', 'The collective shape carved out of the flock: interleaved ribbons, two winding spirals, or a dense crescent with a companion knot.'),
+      num('flock', 'Flock density', 0.4, 1.5, 1.0, { group: 'Flock', variant: [0.7, 1.3], description: 'How many birds fill the ribbon shapes.' }),
+      num('twist', 'Spiral sweep', 0.3, 2.0, 1.0, { group: 'Flock', variant: [0.6, 1.55], description: 'How tightly the flock ribbons wind around the heart.' }),
+      num('size', 'Bird size', 0.6, 1.5, 1.0, { group: 'Flock', variant: [0.8, 1.3], description: 'Size of the individual streaks and gull-wing silhouettes.' }),
+      num('glow', 'Sunset glow', 0.3, 1.6, 1.0, { group: 'Twilight', variant: [0.65, 1.4], description: 'Warmth of the low sun, afterglow, cloud rims and marsh reflections.' }),
+      num('sparkle', 'Wing glints', 0, 1.2, 0.8, { group: 'Twilight', variant: [0.35, 1.1], description: 'Glints that flash off the birds as they bank and catch the light.' }),
+      num('haze', 'Twilight haze', 0.2, 1.4, 0.9, { group: 'Twilight', variant: [0.45, 1.25], description: 'Strengths of the streamed clouds and soft luminous mist inside the flock.' }),
+      ...colorParams('starlight-amber'),
+    ],
+  },
 ]
 
 const PRESET_MAP: Record<string, PresetDefinition> = Object.fromEntries(PRESETS.map((p) => [p.id, p]))
@@ -634,6 +705,12 @@ export function getPresetShader(presetId: string): string {
       return CLOCKWORK_COSMOS_SHADER
     case 'aetherium':
       return AETHERIUM_SHADER
+    case 'infiniteDescent':
+      return INFINITE_DESCENT_SHADER
+    case 'stormChaser':
+      return STORM_CHASER_SHADER
+    case 'murmuration':
+      return MURMURATION_SHADER
     default:
       throw new Error(`Unknown shader preset: ${presetId}`)
   }

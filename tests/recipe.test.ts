@@ -71,6 +71,9 @@ describe('preset registry', () => {
       'abyssalDrift',
       'clockworkCosmos',
       'aetherium',
+      'infiniteDescent',
+      'stormChaser',
+      'murmuration',
     ]
     for (const id of showcase) {
       const preset = PRESETS.find((p) => p.id === id)
@@ -80,7 +83,7 @@ describe('preset registry', () => {
       expect(getPresetShader(id).length, id).toBeGreaterThan(3000)
       expect(preset!.params.length, id).toBeGreaterThanOrEqual(7)
     }
-    expect(PRESETS).toHaveLength(20)
+    expect(PRESETS).toHaveLength(23)
     const categories = new Set(PRESETS.map((p) => p.category))
     for (const cat of ['Cosmic', 'Light', 'Fractal', 'Worlds']) expect(categories.has(cat as never), cat).toBe(true)
   })

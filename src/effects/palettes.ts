@@ -62,6 +62,21 @@ export const CURATED_PALETTES: CuratedPalette[] = [
     colors: ['#04050F', '#132257', '#5A7BD8', '#B7E9FF', '#FFF4E0'],
   },
   {
+    id: 'violet-singularity',
+    name: 'Violet Singularity',
+    colors: ['#04030F', '#10164F', '#2B6BFF', '#D63CFF', '#FFE7A8'],
+  },
+  {
+    id: 'tempest-dusk',
+    name: 'Tempest Dusk',
+    colors: ['#03060C', '#0F2434', '#3A5D6E', '#F08A3C', '#FFF3D4'],
+  },
+  {
+    id: 'starlight-amber',
+    name: 'Starlight Amber',
+    colors: ['#03040D', '#141A46', '#3F6BFF', '#FFB454', '#FFF8E7'],
+  },
+  {
     id: 'aurora-jade',
     name: 'Aurora Jade',
     colors: ['#03070F', '#072A36', '#17A589', '#86F0C6', '#E9E4FF'],
