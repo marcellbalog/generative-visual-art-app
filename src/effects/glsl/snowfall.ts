@@ -369,6 +369,29 @@ void snowCam(float t, out vec3 pos, out float yaw, out float pitch, out float ro
        + gPointerDesign.x * 0.15 * gInteraction + 0.05 * gPulse * sin(a + 1.0);
 }
 
+// One procedural conifer in cell units: tp.x is offset from the centre line,
+// tp.y runs 0 (base) to 1 (tip). The silhouette is a tapered spire with
+// tiered branch skirts, a slight lean and a soft antialiased edge. rimMix
+// reports snow-laden branch tops on the moonlit (left) side.
+float conifer(vec2 tp, float w0, float lean, float tiers, float phase, float soft, out float rimMix) {
+  float py = tp.y;
+  float vis = step(py, 1.0);
+  float pc = clamp(py, 0.0, 1.0);
+  float spine = lean * pc * (0.4 + 0.6 * pc);
+  float dx = tp.x - spine;
+  // Sawtooth bough tiers: each tier flares out at its skirt and tapers upward.
+  float tierF = fract(pc * tiers + phase * 1.7);
+  float taper = pow(max(1.0 - pc, 0.0), 1.0);
+  float skirt = 0.48 + 0.52 * (1.0 - tierF);
+  float halfW = w0 * taper * skirt * (0.88 + 0.12 * sin(pc * 31.0 + phase * 23.0));
+  float sdEdge = abs(dx) - halfW;
+  float body = smoothstep(soft, -soft, sdEdge) * vis;
+  float brim = smoothstep(-0.085, 0.0, sdEdge) * smoothstep(0.45, 0.92, 1.0 - tierF)
+             * smoothstep(0.2, -0.7, dx / max(w0, 0.05));
+  rimMix = clamp(brim * vis * step(0.0, py), 0.0, 1.0);
+  return body;
+}
+
 void main() {
   float ang = gPhase * TAU;
   float sd = gSeed * 0.013 + 2.3;
@@ -453,36 +476,83 @@ void main() {
   col = mix(col, mix(pal(0.17), pal(0.36), 0.55) * 0.95, valley * 0.62 * u_haze);
   col += pal(0.42) * 0.16 * exp(-abs(q.y + 0.37) * 8.0) * u_haze * (0.9 + 0.15 * sin(ang + 1.0));
 
-  // ---- Pine forest silhouette + warm cabin lights -----------------------------
-  float px = (q.x + cpos.x * 0.12 + sd * 0.37) / 0.19;
-  float pcell = floor(px);
-  float pu = fract(px) - 0.5;
-  float ph = hash21(vec2(pcell, 7.7));
-  float pbase = -0.47 - 0.04 * ph;
-  float pheight = 0.19 + 0.32 * fract(ph * 7.31 + 0.17);
-  float py = (q.y - pbase) / pheight;
-  float tier = fract(py * 3.0 + ph * 0.7);
-  // Widths are in cell units (one cell = 0.19 design units): broad base with
-  // tiered skirts and clear gaps between neighbouring pines.
-  float halfW = 0.33 * pow(max(1.0 - py, 0.0), 0.85) * (0.55 + 0.45 * (1.0 - tier));
-  float tri = step(0.0, py) * step(py, 1.0) * step(abs(pu), halfW);
-  float pine = max(tri, step(q.y, pbase));
-  vec3 pineCol = mix(pal(0.02), pal(0.055), smoothstep(-0.55, -0.05, q.y));
-  col = mix(col, pineCol, pine * 0.97);
-  col += pal(0.52) * exp(-abs(abs(pu) - halfW) * 55.0) * step(0.0, py) * step(py, 1.0) * 0.10 * u_haze;
+  // ---- Layered conifer forest + warm cabin lights -----------------------------
+  vec3 valleyCol = mix(pal(0.17), pal(0.36), 0.55) * 0.95;
 
-  float lpx = px * 0.85 + 0.3;
+  // Far forest belt: a dense, hazy line of tiny spires fading into the valley.
+  float farX = (q.x + cpos.x * 0.16 + sd * 0.61) / 0.055;
+  float fc = floor(farX);
+  float fu = fract(farX) - 0.5;
+  float fh = hash21(vec2(fc, 2.7));
+  float fbase = -0.34 - 0.014 * fract(fh * 3.7);
+  float fheight = 0.06 + 0.09 * fract(fh * 6.13 + 0.2);
+  float frim;
+  float fbody = conifer(vec2(fu, (q.y - fbase) / fheight), 0.46, (fract(fh * 9.1) - 0.5) * 0.16, 3.0 + fract(fh * 3.1), fh, 0.06, frim);
+  float fmask = fbody * step(0.10, fract(fh * 11.3));
+  vec3 farCol = mix(pal(0.105), pal(0.22), 0.45);
+  farCol = mix(farCol, valleyCol, 0.20);
+  col = mix(col, farCol, fmask * 0.9 * u_haze);
+  col += pal(0.46) * frim * fmask * 0.10 * u_haze;
+
+  // Drifting haze between the far belt and the nearer grove.
+  col = mix(col, valleyCol, 0.18 * smoothstep(-0.20, -0.42, q.y) * u_haze);
+
+  // Continuous forest floor that roots the grove and hides the tree bases.
+  float floorY = -0.472 + 0.020 * sin(q.x * 2.3 + 0.4 + cpos.x * 0.30)
+               + 0.011 * sin(q.x * 5.1 + sd + cpos.x * 0.2)
+               + 0.016 * fbm(vec2(q.x * 2.4 + sd, 3.7), 2);
+  float floorMask = smoothstep(floorY + 0.010, floorY - 0.010, q.y);
+  vec3 floorCol = mix(pal(0.024), pal(0.062), smoothstep(-0.72, -0.47, q.y));
+  col = mix(col, floorCol, floorMask * 0.97 * u_haze);
+  col += pal(0.42) * exp(-abs(q.y - floorY) * 70.0) * 0.10 * u_haze;
+
+  // Mid-distance groves: fuller spruce silhouettes clustered in groves with
+  // open gaps, cool moon sheen and snow-laden bough rims.
+  float midX = (q.x + cpos.x * 0.28 + sd * 0.37) / 0.125;
+  float mc = floor(midX);
+  float mu = fract(midX) - 0.5;
+  float mh = hash21(vec2(mc, 5.3));
+  float grove = smoothstep(-0.35, 0.35, sin(q.x * 1.75 + 0.5 * sin(ang + 0.3) + sd * 2.1)
+                                        + 0.55 * sin(q.x * 4.3 - ang + sd * 0.7));
+  float mpresent = step(1.0 - (0.24 + 0.76 * grove), fract(mh * 12.7));
+  float mbase = -0.445 - 0.032 * fract(mh * 4.7);
+  float mheight = 0.18 + 0.21 * fract(mh * 7.31 + 0.17);
+  float mpy = (q.y - mbase) / mheight;
+  float mlean = (fract(mh * 9.7) - 0.5) * 0.18 + 0.03 * sin(ang + mh * 35.0) * clamp(mpy, 0.0, 1.0);
+  float mrim;
+  float mbody = conifer(vec2(mu, mpy), 0.5 + 0.06 * fract(mh * 5.9), mlean, 2.4 + 0.9 * fract(mh * 3.3), mh, 0.032, mrim);
+  float mmask = mbody * mpresent;
+  vec3 midCol = mix(pal(0.028), pal(0.07), smoothstep(-0.6, -0.1, q.y));
+  midCol = mix(midCol, pal(0.14), 0.14);
+  midCol = mix(midCol, pal(0.19), 0.08 + 0.14 * fract(mh * 7.7));
+  col = mix(col, midCol, clamp(mmask, 0.0, 1.0) * 0.97);
+  col += mix(pal(0.5), pal(0.8), 0.35) * mrim * mmask * 0.34 * u_haze * (0.85 + 0.15 * gAudioHigh);
+
+  // Small warm cabin lights tucked along the tree line.
+  float lpx = midX * 0.85 + 0.2;
   float lcell = floor(lpx);
   float lh = hash21(vec2(lcell, 3.1));
-  float lon = step(0.52, lh);
+  float lon = step(0.64, lh);
   float lu = fract(lpx) - 0.5;
-  vec2 lpos = vec2(lu * 0.17, q.y + 0.455 - 0.03 * fract(lh * 5.1));
+  vec2 lpos = vec2(lu * 0.15, q.y + 0.45 - 0.03 * fract(lh * 5.1));
   float ld = length(lpos);
-  float coreL = exp(-ld * ld * 6500.0);
-  float glowL = exp(-ld * 48.0);
+  float coreL = exp(-ld * ld * 7000.0);
+  float glowL = exp(-ld * 52.0);
   float twkL = 0.78 + 0.22 * sin(ang * 2.0 + lh * 40.0) + 0.25 * gAudioBeat;
   vec3 warm = mix(pal(0.98), vec3(1.0, 0.6, 0.26), 0.68);
-  col += warm * lon * (coreL * 2.2 + glowL * 0.42) * twkL * u_haze;
+  col += warm * lon * (coreL * 1.9 + glowL * 0.34) * twkL * u_haze;
+
+  // Foreground snowbank with a soft moonlit crest.
+  float driftY = -0.615 + 0.045 * sin(q.x * 2.1 + 0.8 + cpos.x * 0.35)
+               + 0.022 * sin(q.x * 4.7 - 0.4 + cpos.x * 0.2)
+               + 0.018 * fbm(vec2(q.x * 3.2 + sd, 1.2), 2);
+  float drift = smoothstep(driftY + 0.02, driftY - 0.02, q.y);
+  vec3 driftCol = mix(pal(0.02), pal(0.07), smoothstep(-0.95, -0.6, q.y));
+  // Wind-sculpted snow sheen on the bank.
+  float sculpt = fbm(vec2(q.x * 2.1 + cpos.x * 0.45 + sd, q.y * 5.2 + 1.3), 3);
+  driftCol += pal(0.2) * (0.10 + 0.28 * smoothstep(-0.1, 0.4, sculpt)) * smoothstep(-0.94, -0.64, q.y);
+  col = mix(col, driftCol, drift * 0.97);
+  col += pal(0.42) * exp(-abs(q.y - driftY) * 55.0) * 0.18 * u_haze * (0.85 + 0.15 * sin(ang + 1.0));
 
   // Audio drive.
   col *= 1.0 + 0.16 * gAudioBass + 0.16 * gAudioBeat + 0.07 * gAudioLevel;
