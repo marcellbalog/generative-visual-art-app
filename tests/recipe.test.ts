@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { PRESETS, EFFECT_FAMILIES, getPresetShader } from '../src/effects/registry'
 import { createLayerFromPreset, createRecipeFromPreset, createStarterProject, makeDefaultParams } from '../src/effects/factory'
 import { CURATED_PALETTES, getPaletteColors } from '../src/effects/palettes'
+import { STELLAR_FRAG, STELLAR_HAZE_FRAG, STELLAR_VERT } from '../src/effects/glsl/stellarMaelstrom'
 import {
   ValidationError,
   parseProjectFile,
@@ -83,9 +84,42 @@ describe('preset registry', () => {
       expect(getPresetShader(id).length, id).toBeGreaterThan(3000)
       expect(preset!.params.length, id).toBeGreaterThanOrEqual(7)
     }
-    expect(PRESETS).toHaveLength(23)
+    expect(PRESETS).toHaveLength(24)
     const categories = new Set(PRESETS.map((p) => p.category))
     for (const cat of ['Cosmic', 'Light', 'Fractal', 'Worlds']) expect(categories.has(cat as never), cat).toBe(true)
+  })
+
+  it('ships the Stellar Maelstrom 3D particle flythrough with its dedicated shaders', () => {
+    const preset = PRESETS.find((p) => p.id === 'stellarMaelstrom')
+    expect(preset).toBeTruthy()
+    expect(preset!.type).toBe('particleField')
+    expect(getPaletteColors(preset!.defaultPaletteId)).toEqual(['#03030F', '#23105E', '#7048FF', '#22E1FF', '#FFD37A'])
+    expect(preset!.params.length).toBeGreaterThanOrEqual(8)
+    // Every non-palette parameter must be consumed by the particle vertex shader and/or the haze shader.
+    const shaderSource = `${STELLAR_VERT}\n${STELLAR_FRAG}\n${STELLAR_HAZE_FRAG}`
+    for (const d of preset!.params) {
+      if (d.key === 'palette' || d.key === 'paletteId') continue
+      expect(shaderSource, d.key).toContain(`u_${d.key}`)
+    }
+    // The particle and haze shaders share the camera rig and periodic flight uniforms.
+    for (const token of ['gPhase', 'gAudioBass', 'gAudioMid', 'gAudioHigh', 'gAudioBeat', 'gPointerDesign', 'gPulse']) {
+      expect(STELLAR_VERT, token).toContain(token)
+      expect(STELLAR_HAZE_FRAG, token).toContain(token)
+    }
+    expect(STELLAR_VERT.length).toBeGreaterThan(3000)
+    expect(STELLAR_FRAG.length).toBeGreaterThan(1000)
+    expect(STELLAR_HAZE_FRAG.length).toBeGreaterThan(3000)
+    // Whole-cycle flight controls keep the loop seamless.
+    for (const key of ['flight', 'speed', 'roll']) {
+      const d = preset!.params.find((p) => p.key === key)!
+      expect(d.type).toBe('select')
+      for (const o of d.options ?? []) expect(Number.isInteger(Number(o.value)), `${key}=${o.value}`).toBe(true)
+    }
+    // Flythrough is the default camera; Simple swirl preserves the calmer orbiting view.
+    const flight = preset!.params.find((p) => p.key === 'flight')!
+    expect(flight.defaultValue).toBe('1')
+    expect((flight.options ?? []).map((o) => o.value)).toEqual(['1', '0'])
+    expect(makeDefaultParams('stellarMaelstrom').flight).toBe('1')
   })
 
   it('builds canonical recipes from every preset', () => {

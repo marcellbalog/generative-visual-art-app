@@ -131,7 +131,9 @@ vec3 cwGearLayer(vec3 col, vec2 q, vec2 c, float R, float N, float S, float rotA
 vec3 cwAstrolabe(vec3 col, vec2 q, float Rr, float ang, float turns, float sd, float pxq) {
   float r = length(q);
   float a = atan(q.y, q.x);
-  float aq = a / TAU + 0.5 + ang * turns + sd * 0.031;
+  // The engraved dial, its ticks and hour jewels stay fixed; only the golden
+  // rule sweeps once around the dial per loop while the mechanism is running.
+  float aq = a / TAU + 0.5 + sd * 0.031;
 
   // Engraved band base and multiple concentric grooves.
   float band = smoothstep(Rr - 0.115, Rr - 0.1, r) * (1.0 - smoothstep(Rr + 0.02, Rr + 0.03, r));
@@ -168,7 +170,8 @@ vec3 cwAstrolabe(vec3 col, vec2 q, float Rr, float ang, float turns, float sd, f
   col += vec3(0.95, 0.98, 1.0) * exp(-pow(length(jv - vec2(-0.006, 0.006)) / 0.006, 2.0)) * u_engraving * 0.45;
 
   // Ornate rotating rule (pointer) sweeping the dial.
-  float pa = -ang * turns - sd * 0.54;
+  float ruleTurns = turns > 0.5 ? 1.0 : 0.0;
+  float pa = -ang * ruleTurns - sd * 0.54;
   vec2 rq = rot(-pa) * q;
   float rrx = rq.x;
   float halfW = 0.011 + 0.02 * smoothstep(Rr - 0.12, Rr - 0.02, rrx);

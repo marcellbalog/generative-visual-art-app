@@ -77,6 +77,11 @@ export const CURATED_PALETTES: CuratedPalette[] = [
     colors: ['#03040D', '#141A46', '#3F6BFF', '#FFB454', '#FFF8E7'],
   },
   {
+    id: 'comet-aurora',
+    name: 'Comet Aurora',
+    colors: ['#03030F', '#23105E', '#7048FF', '#22E1FF', '#FFD37A'],
+  },
+  {
     id: 'aurora-jade',
     name: 'Aurora Jade',
     colors: ['#03070F', '#072A36', '#17A589', '#86F0C6', '#E9E4FF'],

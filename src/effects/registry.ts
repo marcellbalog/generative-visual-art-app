@@ -638,6 +638,30 @@ export const PRESETS: PresetDefinition[] = [
       ...colorParams('starlight-amber'),
     ],
   },
+  {
+    id: 'stellarMaelstrom',
+    name: 'Stellar Maelstrom',
+    type: 'particleField',
+    category: 'Particles',
+    system: '3D GPU particle flythrough',
+    description: 'A true 3D GPU particle flythrough with two camera flights. Flythrough glides the camera along a closed 3D knot that laps a glowing vortex, banking and barrel-rolling through a river of comet particles, five spiral dust arms and a halo of deep stars, with camera-relative trails, head flares and a nebula backdrop that tracks the vortex core. Simple swirl keeps the calmer orbiting view of the braided tunnel. Pointer steers the flight; click pulses the swarm.',
+    defaultSeed: 83921,
+    defaultPaletteId: 'comet-aurora',
+    durationSeconds: 14,
+    interactive: true,
+    params: [
+      sel('flight', 'Camera flight', '1', [['1', 'Flythrough 3D'], ['0', 'Simple swirl']], 'Flight', 'Flythrough flies the camera along a closed 3D loop through the particle river, spiral arms and deep dust; Simple swirl orbits the vortex from one spot.'),
+      sel('speed', 'Warp speed', '2', [['1', 'Drift'], ['2', 'Rush'], ['3', 'Surge'], ['4', 'Overdrive']], 'Flight', 'Whole depth cycles per loop in Simple swirl; whole laps around the vortex per loop in Flythrough (1–4).'),
+      sel('roll', 'Camera roll', '1', [['-2', 'Counter roll 2×'], ['-1', 'Counter roll'], ['0', 'Held'], ['1', 'Barrel roll'], ['2', 'Double barrel roll']], 'Flight', 'Whole camera rolls around the flight axis per loop; negative values counter-roll.'),
+      num('swirl', 'Vortex twist', 0.3, 2.0, 1.0, { group: 'Swarm', variant: [0.65, 1.45], description: 'How tightly the dust arms twist around the vortex axis and how quickly the spiral arms wind.' }),
+      num('spread', 'Swarm width', 0.6, 1.4, 1.0, { group: 'Swarm', variant: [0.8, 1.25], description: 'Radial spread of the comet tube, five spiral arms and outer stars.' }),
+      num('trail', 'Comet trails', 0.2, 1.5, 0.85, { group: 'Swarm', variant: [0.55, 1.3], description: 'Length of the camera-relative light trails behind every particle.' }),
+      num('size', 'Particle size', 0.5, 1.6, 1.0, { group: 'Look', variant: [0.75, 1.35], description: 'Perspective-scaled size of heads, flares and ribbon trails.' }),
+      num('density', 'Particle density', 0.25, 1.0, 0.9, { group: 'Look', variant: [0.55, 1.0], description: 'Fraction of the available GPU particles that are active.' }),
+      num('haze', 'Nebula glow', 0.2, 1.5, 0.9, { group: 'Look', variant: [0.55, 1.3], description: 'Brightness of the spiralling nebula, vortex heart and background star dust.' }),
+      ...colorParams('comet-aurora'),
+    ],
+  },
 ]
 
 const PRESET_MAP: Record<string, PresetDefinition> = Object.fromEntries(PRESETS.map((p) => [p.id, p]))

@@ -25,6 +25,7 @@ const PRESETS = [
   ['infiniteDescent', 'Infinite Descent'],
   ['stormChaser', 'Storm Chaser'],
   ['murmuration', 'Murmuration'],
+  ['stellarMaelstrom', 'Stellar Maelstrom'],
 ]
 const PRESET_WAITS = {
   particleConstellation: 3600,
@@ -39,6 +40,7 @@ const PRESET_WAITS = {
   infiniteDescent: 3000,
   stormChaser: 5000,
   murmuration: 3000,
+  stellarMaelstrom: 3600,
 }
 
 fs.mkdirSync('docs/screenshots/presets', { recursive: true })
@@ -58,7 +60,7 @@ await page.waitForSelector('[data-testid="stage-canvas"]', { timeout: 30000 })
 await page.waitForTimeout(3500)
 // Wait for all preset thumbnails so the library looks complete in screenshots.
 for (let i = 0; i < 200; i++) {
-  if ((await page.locator('.preset-thumb img').count()) >= 23) break
+  if ((await page.locator('.preset-thumb img').count()) >= 24) break
   await page.waitForTimeout(500)
 }
 await page.waitForTimeout(1500)

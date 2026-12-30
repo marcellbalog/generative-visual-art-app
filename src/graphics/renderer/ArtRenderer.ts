@@ -6,6 +6,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import type { EffectLayer, EffectRecipe, ParamValue, PreviewQuality, RenderSettings } from '../../types'
 import { GLSL_COMMON, FULLSCREEN_VERT } from '../../effects/glsl/common'
 import { HAZE_FRAG, PARTICLE_FRAG, PARTICLE_VERT } from '../../effects/glsl/particle'
+import { STELLAR_FRAG, STELLAR_HAZE_FRAG, STELLAR_VERT } from '../../effects/glsl/stellarMaelstrom'
 import { getPreset, getPresetShader, requirePreset } from '../../effects/registry'
 import { buildParticleGeometry } from './particleGeometry'
 import { clamp } from '../../utils/rng'
@@ -38,6 +39,12 @@ export const QUALITY_PROFILES: Record<PreviewQuality, QualityProfile> = {
 
 const MAX_PREVIEW_DIM = 2560
 const PULSE_LIFE = 1.9
+const STELLAR_PARTICLE_MULTIPLIER = 2.1
+
+function particleCountFor(presetId: string, base: number, density: number): number {
+  const scaled = Math.round(base * (presetId === 'stellarMaelstrom' ? STELLAR_PARTICLE_MULTIPLIER : 1))
+  return Math.max(24, Math.round(scaled * density))
+}
 
 export interface RendererStateInput {
   recipe: EffectRecipe
@@ -567,7 +574,7 @@ export class ArtRenderer {
     if (layer.type === 'particleField') {
       const p = QUALITY_PROFILES[this.quality]
       const density = clamp(Number(layer.params.density ?? 0.8), 0.05, 1)
-      const count = Math.max(24, Math.round(p.particleBase * density))
+      const count = particleCountFor(layer.presetId, p.particleBase, density)
       return `particleField:${layer.presetId}:${layer.seed}:${count}:${p.segments}:${p.flowSteps}`
     }
     return `${layer.type}:${layer.presetId}`
@@ -643,16 +650,14 @@ export class ArtRenderer {
     const profile = QUALITY_PROFILES[this.quality]
     const preset = requirePreset(layer.presetId)
     const density = clamp(Number(layer.params.density ?? 0.8), 0.05, 1)
-    const count = Math.max(24, Math.round(profile.particleBase * density))
+    const isStellar = preset.id === 'stellarMaelstrom'
+    const count = particleCountFor(layer.presetId, profile.particleBase, density)
     const segments = profile.segments
     const geometry = buildParticleGeometry(layer.seed, count, segments)
     const pal = paletteUniform(Array.isArray(layer.params.palette) ? (layer.params.palette as string[]) : [])
 
-    const common = {
-      gPhase: { value: 0 },
-    }
     const uniforms: Record<string, THREE.IUniform> = {
-      ...common,
+      gPhase: { value: 0 },
       gAspect: { value: 1 },
       gResolution: { value: new THREE.Vector2(this.bufW, this.bufH) },
       gPointerDesign: { value: new THREE.Vector2() },
@@ -669,21 +674,40 @@ export class ArtRenderer {
       gAudioBeat: { value: 0 },
       gAudioFlux: { value: 0 },
       u_trailSegments: { value: segments },
-      u_trail: { value: 0.6 },
-      u_flow: { value: 1 },
-      u_wobble: { value: 0.75 },
-      u_attract: { value: 0.5 },
-      u_size: { value: 1 },
-      u_structure: { value: 0.82 },
-      u_twinkle: { value: 0.6 },
-      u_haze: { value: 0.55 },
-      u_density: { value: density },
+    }
+    const hazeUniforms: Record<string, THREE.IUniform> = {
+      gPhase: { value: 0 },
+      gSeed: { value: layer.seed },
+      gAspect: { value: 1 },
+      gPointerDesign: { value: new THREE.Vector2() },
+      gInteraction: { value: 0 },
+      gPulse: { value: 0 },
+      gPulsePos: { value: new THREE.Vector2() },
+      gAudioBass: { value: 0 },
+      gAudioMid: { value: 0 },
+      gAudioHigh: { value: 0 },
+      gAudioLevel: { value: 0 },
+      gAudioBeat: { value: 0 },
+      gAudioFlux: { value: 0 },
+      gPalette: { value: pal.value },
+      gPaletteCount: { value: pal.count },
+    }
+    // Every particle parameter is exposed as u_<key> on both the particle
+    // material and the haze backdrop; shaders simply ignore uniforms they do not use.
+    for (const d of preset.params) {
+      if (d.key === 'palette' || d.key === 'paletteId') continue
+      const value = paramToUniform(d, d.defaultValue)
+      const particleValue = d.type === 'color' ? (value as THREE.Vector3).clone() : Number(value)
+      const hazeValue = d.type === 'color' ? (value as THREE.Vector3).clone() : Number(value)
+      uniforms[`u_${d.key}`] = { value: particleValue }
+      hazeUniforms[`u_${d.key}`] = { value: hazeValue }
     }
     const material = new THREE.ShaderMaterial({
-      vertexShader: PARTICLE_VERT,
-      fragmentShader: PARTICLE_FRAG,
+      vertexShader: isStellar ? STELLAR_VERT : PARTICLE_VERT,
+      fragmentShader: isStellar ? STELLAR_FRAG : PARTICLE_FRAG,
       uniforms,
-      defines: { FLOW_STEPS: profile.flowSteps },
+      defines: isStellar ? {} : { FLOW_STEPS: profile.flowSteps },
+      side: isStellar ? THREE.DoubleSide : THREE.FrontSide,
       transparent: true,
       depthTest: false,
       depthWrite: false,
@@ -697,18 +721,8 @@ export class ArtRenderer {
     })
     const hazeMaterial = new THREE.ShaderMaterial({
       vertexShader: QUAD_VERT,
-      fragmentShader: HAZE_FRAG,
-      uniforms: {
-        gPhase: { value: 0 },
-        gSeed: { value: layer.seed },
-        gAspect: { value: 1 },
-        u_haze: { value: 0.55 },
-        u_structure: { value: 0.82 },
-        gAudioBass: { value: 0 },
-        gAudioLevel: { value: 0 },
-        gPalette: { value: pal.value },
-        gPaletteCount: { value: pal.count },
-      },
+      fragmentShader: isStellar ? STELLAR_HAZE_FRAG : HAZE_FRAG,
+      uniforms: hazeUniforms,
       depthTest: false,
       depthWrite: false,
       blending: THREE.NoBlending,
@@ -746,18 +760,28 @@ export class ArtRenderer {
       }
     } else {
       const u = rt.material.uniforms
+      const hu = rt.hazeMaterial.uniforms
       u.gSeed.value = layer.seed
       u.gPalette.value = pal.value
       u.gPaletteCount.value = pal.count
-      for (const key of ['trail', 'flow', 'wobble', 'attract', 'size', 'structure', 'twinkle', 'haze']) {
-        if (u[`u_${key}`]) u[`u_${key}`].value = Number(layer.params[key] ?? 0)
-      }
-      const hu = rt.hazeMaterial.uniforms
       hu.gSeed.value = layer.seed
-      hu.u_haze.value = Number(layer.params.haze ?? 0.55)
-      hu.u_structure.value = Number(layer.params.structure ?? 0.82)
       hu.gPalette.value = pal.value
       hu.gPaletteCount.value = pal.count
+      for (const d of preset.params) {
+        if (d.key === 'palette' || d.key === 'paletteId') continue
+        const value = layer.params[d.key]
+        const pu = u[`u_${d.key}`]
+        const hzu = hu[`u_${d.key}`]
+        if (!pu && !hzu) continue
+        if (d.type === 'color') {
+          if (pu) pu.value = paramToUniform(d, value)
+          if (hzu) hzu.value = paramToUniform(d, value)
+        } else {
+          const num = Number(paramToUniform(d, value))
+          if (pu) pu.value = num
+          if (hzu) hzu.value = num
+        }
+      }
     }
   }
 
@@ -859,8 +883,16 @@ export class ArtRenderer {
         const hu = rt.hazeMaterial.uniforms
         hu.gPhase.value = this.phase
         hu.gAspect.value = aspect
+        hu.gPointerDesign.value.set(pointerDesignX, pointerDesignY)
+        hu.gInteraction.value = inter
+        hu.gPulse.value = pulseVal
+        hu.gPulsePos.value.set(pulseDesignX, pulseDesignY)
         hu.gAudioBass.value = audio.bass
+        hu.gAudioMid.value = audio.mid
+        hu.gAudioHigh.value = audio.high
         hu.gAudioLevel.value = audio.level
+        hu.gAudioBeat.value = audio.beat
+        hu.gAudioFlux.value = audio.flux
 
         this.renderer.setRenderTarget(this.rtLayer)
         this.renderer.setClearColor(0x000000, 0)
