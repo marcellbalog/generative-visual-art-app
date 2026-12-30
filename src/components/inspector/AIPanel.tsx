@@ -155,7 +155,7 @@ function ConnectionCard() {
           <p className="ai-help-title">Connect OpenCode</p>
           <ol className="ai-steps">
             <li>
-              <strong>Recommended:</strong> open the <strong>OpenCode app</strong> on this computer and sign in. LumaForge
+              <strong>Recommended:</strong> open the <strong>OpenCode app</strong> on this computer and sign in. lumadisplay
               discovers its local service automatically and borrows your models and account.
             </li>
             <li>

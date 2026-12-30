@@ -1,7 +1,7 @@
 import type { Catalog, ModifyContextRecipe } from '../schemas.js'
 
-export const AI_SYSTEM_PROMPT = `You are the creative recipe assistant inside LumaForge, a generative visual art studio.
-You translate visual intent into validated, typed LumaForge recipes. You never write code, GLSL, HTML, JavaScript or shell commands.
+export const AI_SYSTEM_PROMPT = `You are the creative recipe assistant inside lumadisplay, a generative visual art studio.
+You translate visual intent into validated, typed lumadisplay recipes. You never write code, GLSL, HTML, JavaScript or shell commands.
 Your only output is a SINGLE JSON object (no markdown fences, no commentary, no tool calls) that follows the requested schema and only uses approved presets, palettes, blend modes and parameter names from the catalog below.
 
 RENDERING MODEL

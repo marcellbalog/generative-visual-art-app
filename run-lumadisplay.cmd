@@ -1,12 +1,12 @@
 @echo off
-title LumaForge
+title lumadisplay
 setlocal
 cd /d "%~dp0"
 
 where node >nul 2>nul
 if errorlevel 1 (
   echo.
-  echo LumaForge needs Node.js 20 or newer.
+  echo lumadisplay needs Node.js 20 or newer.
   echo Install it from https://nodejs.org/ and then double-click this file again.
   echo.
   pause
@@ -17,7 +17,7 @@ node scripts\launch.mjs %*
 set EXITCODE=%ERRORLEVEL%
 if not "%EXITCODE%"=="0" (
   echo.
-  echo LumaForge stopped with exit code %EXITCODE%.
+  echo lumadisplay stopped with exit code %EXITCODE%.
   pause
 )
 exit /b %EXITCODE%

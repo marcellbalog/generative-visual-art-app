@@ -45,8 +45,8 @@ describe('seeded rng', () => {
       expect(x).toBeGreaterThanOrEqual(0)
       expect(x).toBeLessThan(1)
     }
-    expect(hashString('lumaforge')).toBe(hashString('lumaforge'))
-    expect(hashString('lumaforge')).not.toBe(hashString('lumaforgE'))
+    expect(hashString('lumadisplay')).toBe(hashString('lumadisplay'))
+    expect(hashString('lumadisplay')).not.toBe(hashString('lumadisplayE'))
   })
   it('Rng ranges, picks and gaussian stay bounded', () => {
     const rng = new Rng('seed')

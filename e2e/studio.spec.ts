@@ -33,7 +33,7 @@ function collectErrors(page: Page): string[] {
   page.on('console', (msg) => {
     if (msg.type() !== 'error') return
     const text = msg.text()
-    // Ignore software-GL performance chatter from headless SwiftShader if any.
+    // Ignore harmless GPU/readback performance chatter from headless Chrome if any.
     if (/ReadPixels|GPU stall|GL Driver Message/i.test(text)) return
     errors.push(`console: ${text}`)
   })
@@ -59,11 +59,11 @@ async function setQuality(page: Page, quality: 'low' | 'balanced' | 'high') {
   await page.waitForTimeout(400)
 }
 
-test.describe('LumaForge studio', () => {
+test.describe('lumadisplay studio', () => {
   test('first launch loads the studio, renders every preset distinctly and logs no errors', async ({ page }) => {
-    // Twenty-three presets (several heavy software-WebGL shaders) + thumbnail
-    // generation + pairwise frame comparison take several minutes on SwiftShader.
-    test.setTimeout(780_000)
+    // Twenty-three presets + thumbnail generation + pairwise frame comparison.
+    // Hardware WebGL is fast; this generous timeout only covers a software fallback.
+    test.setTimeout(420_000)
     const errors = collectErrors(page)
     await waitForStudio(page)
 
@@ -83,23 +83,22 @@ test.describe('LumaForge studio', () => {
       await card.scrollIntoViewIfNeeded()
       await card.click()
       await expect(page.locator('.stage-chip-title')).toHaveText(name)
-      // Allow shader compilation + a few frames of animation (heavier GPU
-      // workloads and the software-GL test runner need a little longer).
+      // Allow shader compilation + a few frames of animation on the GPU.
       const waitMs: Partial<Record<(typeof PRESET_IDS)[number][0], number>> = {
-        particleConstellation: 3600,
-        infiniteBloom: 3600,
-        gargantua: 3400,
-        fireworkFinale: 2800,
-        neonRain: 5600,
-        sunforge: 2800,
-        abyssalDrift: 2800,
-        clockworkCosmos: 2600,
-        aetherium: 7200,
-        infiniteDescent: 3200,
-        stormChaser: 3400,
-        murmuration: 3200,
+        particleConstellation: 1300,
+        infiniteBloom: 1300,
+        gargantua: 1200,
+        fireworkFinale: 1100,
+        neonRain: 1500,
+        sunforge: 1100,
+        abyssalDrift: 1100,
+        clockworkCosmos: 1000,
+        aetherium: 2000,
+        infiniteDescent: 1100,
+        stormChaser: 1200,
+        murmuration: 1100,
       }
-      await page.waitForTimeout(waitMs[id] ?? 2200)
+      await page.waitForTimeout(waitMs[id] ?? 1000)
       const shot = await frameShot(page)
       frames.set(id, shot)
       fs.mkdirSync('e2e-artifacts/presets', { recursive: true })
@@ -280,7 +279,7 @@ test.describe('LumaForge studio', () => {
     const s1 = await page.getByTestId('scrubber').inputValue()
     await page.waitForTimeout(1500)
     const s2 = await page.getByTestId('scrubber').inputValue()
-    // At 4× speed the playhead should advance clearly. (Headless software rendering runs
+    // At 4× speed the playhead should advance clearly. (Headless rendering runs
     // well below 60 FPS and the clock clamps large frame deltas, so allow a modest delta.)
     expect(Number(s2) - Number(s1)).toBeGreaterThan(25)
 
@@ -327,7 +326,7 @@ test.describe('LumaForge studio', () => {
     const downloadPromise = page.waitForEvent('download')
     await page.getByTestId('export-project-btn').click()
     const download = await downloadPromise
-    expect(download.suggestedFilename()).toMatch(/e2e-aurora-study\.lumaforge\.json$/)
+    expect(download.suggestedFilename()).toMatch(/e2e-aurora-study\.lumadisplay\.json$/)
     const exportedPath = await download.path()
     const exported = JSON.parse(fs.readFileSync(exportedPath!, 'utf8'))
     expect(exported.project.name).toBe('E2E Aurora Study')

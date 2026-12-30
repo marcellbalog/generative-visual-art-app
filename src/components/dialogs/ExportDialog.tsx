@@ -94,7 +94,7 @@ export function ExportDialog() {
       const ui = useAppStore.getState().ui
       const audio = getActiveAudioSnapshot(ui.audioReact, ui.audioIntensity)
       const blob = await renderStillPng(recipe, dims.width, dims.height, recipe.animation.normalizedTime, audio)
-      const name = `${slugify(recipe.title || 'lumaforge')}-${dims.width}x${dims.height}.png`
+      const name = `${slugify(recipe.title || 'lumadisplay')}-${dims.width}x${dims.height}.png`
       downloadBlob(blob, name)
       setLastExport({ kind: 'png', name, size: blob.size })
       pushToast(`Exported PNG · ${dims.width} × ${dims.height}`, 'success')
@@ -127,7 +127,7 @@ export function ExportDialog() {
         onProgress: (p) => setRecordProgress(p),
         signal: controller.signal,
       })
-      const name = `${slugify(recipe.title || 'lumaforge')}-loop-${recordDims.width}x${recordDims.height}.webm`
+      const name = `${slugify(recipe.title || 'lumadisplay')}-loop-${recordDims.width}x${recordDims.height}.webm`
       downloadBlob(blob, name)
       setLastExport({ kind: 'webm', name, size: blob.size })
       pushToast(`Recorded WebM loop · ${formatTimeCode(recipe.animation.durationSeconds)}`, 'success')

@@ -1,4 +1,4 @@
-// Core typed data model for LumaForge.
+// Core typed data model for lumadisplay.
 // Everything that is persisted is plain JSON (no GPU objects, no class instances).
 
 export type EffectType = 'proceduralField' | 'particleField' | 'wavePattern' | 'organicPattern'

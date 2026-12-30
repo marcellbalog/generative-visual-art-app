@@ -1,8 +1,8 @@
 {
-  "name": "lumaforge",
+  "name": "lumadisplay",
   "private": true,
   "version": "1.0.0",
-  "description": "LumaForge — a desktop-first generative visual art studio",
+  "description": "lumadisplay — a desktop-first generative visual art studio",
   "type": "module",
   "scripts": {
     "launch": "node scripts/launch.mjs",

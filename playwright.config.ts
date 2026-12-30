@@ -13,13 +13,9 @@ export default defineConfig({
     channel: 'chrome',
     headless: true,
     launchOptions: {
-      args: [
-        '--enable-webgl',
-        '--ignore-gpu-blocklist',
-        '--enable-unsafe-swiftshader',
-        '--use-angle=swiftshader',
-        '--disable-gpu-sandbox',
-      ],
+      // Use the real GPU through ANGLE (D3D11 on Windows). Chrome falls back to
+      // software WebGL only on machines with no usable hardware GPU.
+      args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-gpu'],
     },
     screenshot: 'only-on-failure',
     trace: 'retain-on-failure',

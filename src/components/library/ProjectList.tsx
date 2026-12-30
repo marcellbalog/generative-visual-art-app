@@ -20,7 +20,7 @@ import { Modal } from '../common/Modal'
 
 function exportProjectJson(project: ArtProject) {
   const text = projectFileText(project)
-  downloadBlob(new Blob([text], { type: 'application/json' }), `${slugify(project.name)}.lumaforge.json`)
+  downloadBlob(new Blob([text], { type: 'application/json' }), `${slugify(project.name)}.lumadisplay.json`)
 }
 
 export function ProjectList() {
@@ -41,7 +41,7 @@ export function ProjectList() {
   const handleImportFile = async (file: File) => {
     setImportError(null)
     if (file.size > 5 * 1024 * 1024) {
-      setImportError('That file is larger than 5 MB and does not look like a LumaForge project.')
+      setImportError('That file is larger than 5 MB and does not look like a lumadisplay project.')
       return
     }
     setBusy(true)

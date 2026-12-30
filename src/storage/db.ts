@@ -6,10 +6,11 @@ import type { ArtProject } from '../types'
  * Full project documents — recipe, layers, snapshots — are stored here, never
  * only in localStorage. localStorage is reserved for tiny UI preferences.
  */
-class LumaForgeDatabase extends Dexie {
+class LumadisplayDatabase extends Dexie {
   projects!: Table<ArtProject, string>
 
   constructor() {
+    // Legacy storage key retained so existing local projects survive the rename.
     super('lumaforge-studio')
     this.version(1).stores({
       projects: 'id, updatedAt, createdAt, name',
@@ -17,10 +18,10 @@ class LumaForgeDatabase extends Dexie {
   }
 }
 
-let dbInstance: LumaForgeDatabase | null = null
+let dbInstance: LumadisplayDatabase | null = null
 
-function db(): LumaForgeDatabase {
-  if (!dbInstance) dbInstance = new LumaForgeDatabase()
+function db(): LumadisplayDatabase {
+  if (!dbInstance) dbInstance = new LumadisplayDatabase()
   return dbInstance
 }
 

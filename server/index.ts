@@ -29,7 +29,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 })
 
 app.get('/api/health', (_req: Request, res: Response) => {
-  res.json({ ok: true, service: 'lumaforge-bridge', mode: assistant.mode })
+  res.json({ ok: true, service: 'lumadisplay-bridge', mode: assistant.mode })
 })
 
 app.use('/api/ai', createAiRouter(assistant))
@@ -53,7 +53,7 @@ if (existsSync(distDir)) {
 
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   const message = err instanceof Error ? err.message : 'Unexpected bridge error'
-  console.error('[lumaforge-bridge] error:', message)
+  console.error('[lumadisplay-bridge] error:', message)
   if (!res.headersSent) res.status(500).json({ error: 'Unexpected error in the local bridge.' })
 })
 
@@ -62,8 +62,8 @@ const host = '127.0.0.1'
 
 app.listen(port, host, () => {
   const modeLabel = assistant.mode === 'mock' ? ' - AI provider: MOCK (development only)' : ' - AI provider: OpenCode (local server)'
-  console.log(`[lumaforge-bridge] listening on http://${host}:${port}${modeLabel}`)
+  console.log(`[lumadisplay-bridge] listening on http://${host}:${port}${modeLabel}`)
   if (!existsSync(distDir)) {
-    console.log('[lumaforge-bridge] frontend not built yet; use `npm run dev` for Vite or `npm run build && npm start`.')
+    console.log('[lumadisplay-bridge] frontend not built yet; use `npm run dev` for Vite or `npm run build && npm start`.')
   }
 })

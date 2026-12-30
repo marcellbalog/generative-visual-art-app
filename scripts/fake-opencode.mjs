@@ -1,5 +1,5 @@
 // Protocol-compatible fake OpenCode server for verification only.
-// It implements the handful of endpoints the LumaForge bridge uses through the
+// It implements the handful of endpoints the lumadisplay bridge uses through the
 // official @opencode-ai/sdk client, so the real OpenCode provider code path can
 // be exercised without an OpenCode installation.
 //
@@ -192,7 +192,7 @@ const server = http.createServer(async (req, res) => {
     await readBody(req)
     const id = `ses_fake_${++sessionCounter}`
     sessions.set(id, { prompts: 0 })
-    return send(res, 200, { id, title: 'LumaForge Studio' })
+    return send(res, 200, { id, title: 'lumadisplay Studio' })
   }
   const msgMatch = /^\/session\/([^/]+)\/message$/.exec(path)
   if (msgMatch && req.method === 'POST') {

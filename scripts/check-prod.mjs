@@ -4,7 +4,7 @@ const base = process.argv[2] || 'http://127.0.0.1:8787'
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
-  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-gpu-sandbox'],
+  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-gpu'],
 })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
 const logs = []

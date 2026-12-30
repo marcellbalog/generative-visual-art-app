@@ -7,7 +7,7 @@ function handleError(err: unknown, res: Response) {
     return
   }
   const message = err instanceof Error ? err.message : 'Unexpected bridge error'
-  console.error('[lumaforge-bridge] request failed:', message)
+  console.error('[lumadisplay-bridge] request failed:', message)
   if (!res.headersSent) res.status(500).json({ error: 'Unexpected error in the local bridge. Check the bridge terminal for details.' })
 }
 

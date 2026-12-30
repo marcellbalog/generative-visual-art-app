@@ -122,14 +122,14 @@ describe('local service model mapping', () => {
 })
 
 describe('discoverLocalService', () => {
-  const prev = process.env.LUMAFORGE_OPENCODE_SERVICE_FILE
+  const prev = process.env.LUMADISPLAY_OPENCODE_SERVICE_FILE
   afterEach(() => {
-    if (prev === undefined) delete process.env.LUMAFORGE_OPENCODE_SERVICE_FILE
-    else process.env.LUMAFORGE_OPENCODE_SERVICE_FILE = prev
+    if (prev === undefined) delete process.env.LUMADISPLAY_OPENCODE_SERVICE_FILE
+    else process.env.LUMADISPLAY_OPENCODE_SERVICE_FILE = prev
   })
 
   it('returns null when no registration file exists', async () => {
-    process.env.LUMAFORGE_OPENCODE_SERVICE_FILE = 'e2e-artifacts/definitely-missing/opencode/service.json'
+    process.env.LUMADISPLAY_OPENCODE_SERVICE_FILE = 'e2e-artifacts/definitely-missing/opencode/service.json'
     await expect(discoverLocalService()).resolves.toBeNull()
   })
 })

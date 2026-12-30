@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 
-// These tests run against the local bridge started with LUMAFORGE_AI_MODE=mock.
+// These tests run against the local bridge started with LUMADISPLAY_AI_MODE=mock.
 // The UI must clearly label simulated responses as coming from the mock provider.
 
 function collectErrors(page: Page): string[] {

@@ -1,6 +1,6 @@
 // Captures a screenshot of the AI panel connected through the simple local OpenCode
 // app service. Run while the studio is up (dev or `npm start`) with the OpenCode app
-// running on this machine, or with LUMAFORGE_OPENCODE_SERVICE_FILE pointing at a fake
+// running on this machine, or with LUMADISPLAY_OPENCODE_SERVICE_FILE pointing at a fake
 // service registration. Optional base URL argument (default http://localhost:5173).
 import { chromium } from '@playwright/test'
 import fs from 'node:fs'
@@ -11,7 +11,7 @@ fs.mkdirSync('docs/screenshots', { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
-  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-gpu-sandbox'],
+  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-gpu'],
 })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
 const errors = []

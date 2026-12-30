@@ -1,95 +1,170 @@
-// Murmuration — a twilight murmuration of starlings that moves like one living
-// thing. Thousands of wings are drawn analytically on concentric logarithmic
-// grids: far motes, mid streaking birds and near gull-wing silhouettes all
-// share the same swirling, ribbon-carved flock coordinates, orbiting a drifting
-// heart. Three flock forms morph continuously with the loop (a river of wings,
-// twin spirals or a crescent storm). The pointer opens a wind pocket that parts
-// the flock; clicks blow it outward in a pressure wave. Sunset afterglow,
-// streamed clouds, layered hills and a glinting marsh frame the spectacle.
+// Murmuration — a twilight river of starlings pouring across the sky. The view
+// is a horizontally periodic world (period L): every wing is an occupant of a
+// cell in a streaming coordinate, advected from left to right by a whole number
+// of periods per loop, so the flock crosses the frame forever without a seam.
+// Bird membership follows a serpentine ribbon (or a double stream, or a rising
+// wing-shaped plume) that bends and folds with the loop; membership softens
+// over the cell hash so wings join and leave the river gracefully. Each bird
+// banks along the local ribbon tangent, and three nested layers draw distant
+// motes, streaking mid-distance birds and near gull-wing silhouettes. A low sun,
+// ember afterglow, streamed clouds, layered hills and a glinting marsh frame it.
 export const MURMURATION_SHADER = /* glsl */ `
-// Flock density (0..1) at canonical polar coordinates (r, aC).
-float mrPresence(float r, float aC, float form, float ang) {
-  float env = smoothstep(0.05, 0.18, r) * (1.0 - smoothstep(0.5, 0.92, r));
-  float m = 0.0;
+const float MR_L = 3.4;
+const float MR_W0 = TAU / 3.4;
+
+// ---- Ribbon geometry in canonical stream coordinates (ph = w0 * x) ------------
+float mrMainY(float ph, float ang, float form, float sd, float bend) {
   if (form < 1.5) {
-    // River of wings: two interleaved spiral ribbons plus a dense heart.
-    float rib1 = sin(aC * 2.0 + 6.0 * r + 0.55 * sin(ang * 2.0 + r * 4.2 + 1.0));
-    float rib2 = sin(aC * 3.0 - 4.5 * r + 1.25 + 0.5 * sin(ang + r * 5.0 + 0.4));
-    m = smoothstep(-0.32, 0.45, rib1 * 0.78 + rib2 * 0.36);
-    m = max(m, 0.7 * exp(-pow(r / 0.24, 2.0)));
+    // Serpent river: one great S-curved ribbon sweeping across the whole sky.
+    return 0.6 + bend * (0.27 * sin(ph + ang + 0.5 + sd * 0.2)
+                       + 0.1 * sin(2.0 * ph - ang * 2.0 + 1.15)
+                       + 0.04 * sin(3.0 * ph + ang * 3.0 + 0.4));
   } else if (form < 2.5) {
-    // Twin spirals winding out of a bright knot.
-    float sp = sin(2.0 * aC + 4.4 * log(r + 0.13) + 0.6 * sin(ang + 7.0 * r + 0.6));
-    float sp2 = sin(3.0 * aC - 2.6 * log(r + 0.13) - ang + 0.7);
-    m = smoothstep(0.05, 0.72, abs(sp) * 0.82 + 0.28 * sp2);
-    m = max(m, 0.62 * exp(-pow(r / 0.21, 2.0)));
-  } else {
-    // Crescent storm: a thick, breathing crescent with a companion knot.
-    float ringR = 0.46 + 0.035 * sin(aC * 2.0 + ang + 0.7);
-    float ringW = 0.11 + 0.04 * cos(aC - 0.6 + 0.4 * sin(ang));
-    float ring = exp(-pow((r - ringR) / ringW, 2.0));
-    float side = smoothstep(-0.8, 0.45, cos(aC - 0.9 + 0.25 * sin(ang)));
-    m = ring * (0.25 + 0.75 * side);
-    m = max(m, 0.55 * exp(-pow((r - 0.25) / 0.14, 2.0)));
+    // Double tide: two braided rivers crossing each other.
+    return 0.6 + bend * (0.21 * sin(ph - ang + 0.4)
+                       + 0.08 * sin(2.0 * ph + ang * 2.0 + 1.0));
   }
-  return clamp(env * m, 0.0, 1.0);
+  // Rising wing: a tall arch of wings flaring upward from low shoulders.
+  float bump = pow(0.5 + 0.5 * cos(ph + 0.25 * sin(ang + 0.5)), 2.0);
+  return 0.36 + 0.42 * bump + bend * (0.08 * sin(2.0 * ph + ang + 0.6)
+                                    + 0.045 * sin(3.0 * ph - ang * 2.0 + 1.3));
 }
 
-// One flock layer on a polar cell grid. Every cell may hold one bird:
-// mode 0 draws a comet-like streak, mode 1 draws a flapping gull-wing V.
-vec3 mrLayer(float r, float aC, float ang, float form, float densK, float bsize,
-             float NAng, float NRad, float offA, float offR, float seed, float mode, float bright, float probK) {
-  vec2 g = vec2((aC + offA) * NAng / TAU + seed * 1.37, (r + offR) * NRad + seed * 0.71);
-  vec2 ci = floor(g);
-  vec2 cf = fract(g);
-  // Cell centre in canonical coordinates (for a uniform density decision).
-  float aC_c = ((ci.x + 0.5 - seed * 1.37) / NAng) * TAU - offA;
-  float r_c = (ci.y + 0.5 - seed * 0.71) / NRad - offR;
-  if (r_c < 0.03 || r_c > 1.05) return vec3(0.0);
-  float pres = mrPresence(r_c, aC_c, form, ang);
-  if (pres < 0.015) return vec3(0.0);
-  float h0 = hash21(ci * 1.13 + seed * 7.7);
-  if (h0 > pres * probK * densK) return vec3(0.0);
-
-  float rx = hash11(ci.x * 3.31 + ci.y * 7.17 + seed * 11.0);
-  float ry = hash11(ci.x * 5.73 + ci.y * 2.39 + seed * 17.0);
-  // Local cell coordinates in half-cell units, centred on this bird.
-  vec2 X0 = cf * 2.0 - 1.0;
-  float X = X0.x - (rx - 0.5) * 0.34;
-  float Y = X0.y - (ry - 0.5) * 0.28;
-  float I = 0.0;
-
-  if (mode < 0.5) {
-    // ---- Streak bird (far / mid layers) --------------------------------------
-    float drift = (hash11(ci.x * 1.91 + ci.y * 4.3 + seed * 3.0) - 0.5) * 0.55;
-    float Ys = Y - drift * X - 0.07 * X * X;
-    float len = (0.46 + 0.2 * ry) * bsize;
-    float headX = 0.12;
-    float u = (headX - X) / len;
-    float t = clamp(u, 0.0, 1.0);
-    float ww = (0.052 + 0.036 * rx) * bsize * mix(1.0, 0.2, t);
-    float body = exp(-pow(Ys / ww, 2.0)) * smoothstep(-0.05, 0.08, u) * smoothstep(1.06, 0.8, u);
-    float head = exp(-pow((X - headX + 0.03) / (0.095 * bsize), 2.0) - pow(Y / (0.1 * bsize), 2.0));
-    I = body * 0.92 + head * 0.55;
-  } else {
-    // ---- Gull-wing V bird (near layer) -----------------------------------------
-    float fl = 0.72 + 0.28 * sin(ang * 6.0 + rx * TAU + seed * 2.0);
-    float run = 0.1 - X; // distance behind the head
-    float span = (0.34 + 0.12 * ry) * bsize;
-    float wingY = abs(Y) - (0.18 + 0.18 * fl) * run * bsize - 0.1 * run * run;
-    float wl = smoothstep(0.0, 0.05, run) * smoothstep(span, span * 0.7, run);
-    float wing = exp(-pow(wingY / (0.044 * bsize + 0.008), 2.0)) * wl;
-    float body = exp(-pow((X - 0.08) / (0.085 * bsize + 0.01), 2.0) - pow(Y / (0.05 * bsize + 0.006), 2.0));
-    I = wing * 0.95 + body * 0.7 * (0.65 + 0.35 * fl);
+float mrMainW(float ph, float ang, float form, float bend) {
+  float breath = 1.0 + 0.06 * gAudioBass + 0.045 * gAudioBeat;
+  if (form < 1.5) {
+    float w = 0.16 + bend * (0.07 * sin(ph - ang * 2.0 + 0.8) + 0.042 * sin(2.0 * ph + ang + 2.0));
+    return max(w, 0.055) * breath;
+  } else if (form < 2.5) {
+    float w = 0.15 + bend * (0.055 * sin(2.0 * ph - ang * 2.0 + 0.4) + 0.035 * sin(3.0 * ph + ang + 1.0));
+    return max(w, 0.055) * breath;
   }
-  if (I < 0.002) return vec3(0.0);
+  float bump = pow(0.5 + 0.5 * cos(ph + 0.25 * sin(ang + 0.5)), 1.6);
+  float w = 0.055 + 0.23 * bump + 0.035 * sin(2.0 * ph + ang + 1.0);
+  return max(w, 0.05) * breath;
+}
 
-  // Golden hour colour with per-bird warmth and wing-beat twinkle.
-  vec3 warm = mix(pal(0.9), vec3(1.0, 0.97, 0.88), 0.4);
-  vec3 bird = mix(pal(0.74), warm, 0.25 + 0.55 * ry);
-  float tw = 0.72 + 0.28 * sin(ang * 8.0 + rx * 43.0 + seed);
-  float glint = pow(max(sin(ang * 4.0 + ry * 37.0 + seed * 2.0), 0.0), 7.0) * u_sparkle;
-  return bird * I * bright * (0.82 + 0.3 * tw + 0.65 * glint + 0.35 * gAudioHigh);
+float mrSecondY(float ph, float ang, float form, float sd, float bend, float y0) {
+  if (form < 1.5) {
+    // Fork: a second lobe peels off and rejoins the main river.
+    return y0 + 0.17 + 0.09 * sin(2.0 * ph + ang * 2.0 + 1.0) + 0.055 * sin(3.0 * ph - ang + 0.3);
+  }
+  // Double tide's second stream.
+  return 0.67 + bend * (0.19 * sin(ph + 2.1 + 0.8 * sin(ang + 0.5) - ang)
+                      + 0.07 * sin(2.0 * ph + ang * 2.0 + 0.5));
+}
+
+float mrSecondW(float ph, float ang, float form, float bend, out float gate) {
+  float breath = 1.0 + 0.06 * gAudioBass + 0.045 * gAudioBeat;
+  if (form < 1.5) {
+    float wedge = 0.075 * max(0.0, sin(ph - ang + 1.35));
+    gate = smoothstep(0.006, 0.05, wedge);
+    return (0.025 + wedge) * breath;
+  }
+  gate = 1.0;
+  float w = 0.135 + bend * (0.05 * sin(2.0 * ph + ang * 2.0 + 1.0) + 0.032 * sin(3.0 * ph - ang + 0.3));
+  return max(w, 0.05) * breath;
+}
+
+// Density and local ribbon slope at a canonical point p = (x, y).
+float mrFlock(vec2 p, float ang, float form, float sd, float bend, out float slope) {
+  float ph = p.x * MR_W0;
+  float eps = 0.04;
+  float y0 = mrMainY(ph, ang, form, sd, bend);
+  float w0 = mrMainW(ph, ang, form, bend);
+  float dy0 = (mrMainY((p.x + eps) * MR_W0, ang, form, sd, bend) - mrMainY((p.x - eps) * MR_W0, ang, form, sd, bend)) / (2.0 * eps);
+  float e0 = (p.y - y0) / max(w0, 0.03);
+  // Crisp-ribbon falloff: a dense core with a soft feathered edge.
+  float g0 = smoothstep(0.1, 0.78, exp(-e0 * e0 * 1.15));
+  float m = g0;
+  float gw = g0 + 1e-4;
+  float sw = g0 * dy0;
+  if (form < 2.5) {
+    float gate;
+    float y1 = mrSecondY(ph, ang, form, sd, bend, y0);
+    float w1 = mrSecondW(ph, ang, form, bend, gate);
+    float dy1 = (mrSecondY((p.x + eps) * MR_W0, ang, form, sd, bend, y0) - mrSecondY((p.x - eps) * MR_W0, ang, form, sd, bend, y0)) / (2.0 * eps);
+    float e1 = (p.y - y1) / max(w1, 0.02);
+    float g1 = smoothstep(0.1, 0.78, exp(-e1 * e1 * 1.15)) * gate;
+    m = max(m, g1);
+    gw += g1;
+    sw += g1 * dy1;
+  }
+  slope = sw / gw;
+  return clamp(m, 0.0, 1.0);
+}
+
+// One streaming layer of birds on a periodic cell grid. Every cell owns at most
+// one bird placed at a random point inside the cell, so a 3×3 neighbourhood is
+// sampled to let large, tilted birds cross cell borders without clipping. This
+// also breaks the cell lattice: spacing, size, banking and wing phase all vary
+// per bird like a real flock instead of a tiled pattern.
+vec3 mrLayer(vec2 W, float ang, float presPx, float slopePx, float densK, float bsize,
+             float NX, float NY, float passes, float seed, float mode, float bright, float probK) {
+  float shift = gPhase * passes * MR_L;      // whole periods per loop => seamless
+  float xw = mod(W.x - shift, MR_L);        // bird coordinate in the moving frame
+  vec2 g0 = vec2(xw / MR_L * NX, W.y * NY);
+  vec2 base = floor(g0);
+  float cellW = MR_L / NX;
+  float cellH = 1.0 / NY;
+  float p = clamp(presPx * probK * densK, 0.0, 1.0);
+  vec3 acc = vec3(0.0);
+
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 ci = base + vec2(float(i), float(j));
+      float h0 = hash21(ci * 1.13 + seed * 7.7) + (hash11(ci.x * 2.17 + ci.y * 3.91 + seed * 5.0) - 0.5) * 0.2;
+      if (p > h0 - 0.14) {
+        float vis = smoothstep(h0 - 0.14, h0 + 0.14, p);
+        float rx = hash11(ci.x * 3.31 + ci.y * 7.17 + seed * 11.0);
+        float ry = hash11(ci.x * 5.73 + ci.y * 2.39 + seed * 17.0);
+        float rz = hash11(ci.x * 1.93 + ci.y * 4.61 + seed * 23.0);
+        // Pixel position relative to the bird's random point inside this cell.
+        vec2 cf = g0 - ci;
+        vec2 off = (vec2(rx, ry) - 0.5) * vec2(0.9, 0.86);
+        vec2 pLoc = (cf - 0.5 - off) * vec2(cellW, cellH);
+        // Birds bank with the ribbon tangent, each with its own tilt, scale and
+        // wing beat so the flock reads as countless individuals.
+        float tilt = slopePx * 0.8 + (rz - 0.5) * 0.55;
+        vec2 dirT = normalize(vec2(1.0, tilt));
+        vec2 nrmT = vec2(-dirT.y, dirT.x);
+        float tx = dot(pLoc, dirT) / cellH;
+        float ty = dot(pLoc, nrmT) / cellH;
+        float bsc = bsize * (0.72 + 0.56 * fract(rx * 7.31 + ry * 3.17));
+        float I = 0.0;
+        if (mode < 0.5) {
+          // ---- Comet-streak bird (far / mid layers) ----------------------------
+          float drift = (hash11(ci.x * 1.91 + ci.y * 4.3 + seed * 3.0) - 0.5) * 0.45;
+          float Ys = ty - drift * tx - 0.08 * tx * tx;
+          float len = (0.48 + 0.18 * ry) * bsc;
+          float u = (0.11 - tx) / len;
+          float t = clamp(u, 0.0, 1.0);
+          float ww = (0.075 + 0.045 * rx) * bsc * mix(1.0, 0.2, t);
+          float body = exp(-pow(Ys / ww, 2.0)) * smoothstep(-0.05, 0.08, u) * smoothstep(1.05, 0.8, u);
+          float head = exp(-pow((tx - 0.08) / (0.095 * bsc + 0.012), 2.0) - pow(ty / (0.09 * bsc + 0.012), 2.0));
+          I = body * 0.9 + head * 0.55;
+        } else {
+          // ---- Flapping gull-wing silhouette (near layer) ------------------------
+          float fl = 0.68 + 0.32 * sin(ang * 6.0 + rx * TAU + seed * 2.0);
+          float run = 0.1 - tx;
+          float span = (0.46 + 0.14 * ry) * bsc;
+          float wingY = abs(ty) - (0.22 + 0.2 * fl) * run * bsc - 0.13 * run * run;
+          float wl = smoothstep(0.0, 0.06, run) * smoothstep(span, span * 0.7, run);
+          float wing = exp(-pow(wingY / (0.064 * bsc + 0.014), 2.0)) * wl;
+          float body = exp(-pow((tx - 0.08) / (0.105 * bsc + 0.014), 2.0) - pow(ty / (0.07 * bsc + 0.012), 2.0));
+          I = wing * 0.96 + body * 0.68 * (0.65 + 0.35 * fl);
+        }
+        if (I > 0.002) {
+          vec3 warm = mix(pal(0.9), vec3(1.0, 0.97, 0.88), 0.4);
+          vec3 bird = mix(pal(0.74), warm, 0.25 + 0.55 * ry);
+          float tw = 0.72 + 0.28 * sin(ang * 8.0 + rx * 43.0 + seed);
+          float glint = pow(max(tw * 1.25 - 0.3, 0.0), 6.0) * u_sparkle;
+          acc += bird * I * bright * vis * (0.84 + 0.28 * tw + 0.65 * glint + 0.35 * gAudioHigh);
+        }
+      }
+    }
+  }
+  return acc;
 }
 
 vec4 renderEffect(vec2 uv, vec2 p) {
@@ -98,18 +173,18 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   vec2 ptr = toDesign(gPointer);
   float fit = 1.0 / max(gAspect, 1.0);
   float hy = -0.5 * fit;
-  float orbitTurns = max(floor(u_motion + 0.5), 1.0);
+  float passes = max(floor(u_motion + 0.5), 1.0);
   float form = max(floor(u_form + 0.5), 1.0);
-  float twist = clamp(u_twist, 0.2, 2.2);
+  float bend = clamp(u_twist, 0.25, 2.2);
   float densK = clamp(u_flock, 0.2, 1.6);
   float bsize = clamp(u_size, 0.5, 1.6);
   float glowK = clamp(u_glow, 0.2, 1.8);
   float hazeK = clamp(u_haze, 0.0, 1.4);
 
   // ---- Camera: gentle drift, tilt and pan ------------------------------------------
-  float bank = 0.02 * sin(ang + sd) + 0.012 * sin(ang * 2.0 + 0.8) + 0.03 * ptr.x * gInteraction;
+  float bank = 0.018 * sin(ang + sd) + 0.01 * sin(ang * 2.0 + 0.8) + 0.028 * ptr.x * gInteraction;
   vec2 panU = vec2(0.04 * sin(ang + 0.7), 0.02 * sin(ang * 2.0 + 0.4))
-            + 0.025 * ptr * gInteraction / max(fit, 0.02);
+            + 0.022 * ptr * gInteraction / max(fit, 0.02);
   vec2 P = rot(-bank) * p;
   vec2 U = vec2(P.x, P.y - hy) / fit - panU;
   vec2 ptrP = rot(-bank) * ptr;
@@ -119,7 +194,6 @@ vec4 renderEffect(vec2 uv, vec2 p) {
   // ---- Twilight sky -------------------------------------------------------------------
   vec3 col = pal(0.022) * 0.7;
   if (yU > -0.22) {
-    // Dusk gradient: deep indigo zenith falling to a dark violet-blue horizon.
     vec3 cHor = mix(pal(0.32), pal(0.17), smoothstep(0.0, 0.22, yU + 0.03 * sin(U.x * 1.6 + 0.8)));
     vec3 cMid = mix(pal(0.16), pal(0.075), smoothstep(0.08, 0.55, yU + 0.06 * U.x));
     vec3 cTop = mix(pal(0.04), vec3(0.006, 0.008, 0.022), smoothstep(0.42, 1.2, yU));
@@ -188,56 +262,41 @@ vec4 renderEffect(vec2 uv, vec2 p) {
     col += pal(0.3) * 0.035 * exp(-pow(yU / 0.065, 2.0)) * exp(-pow((U.x + 0.35) / 0.85, 2.0)) * glowK;
   }
 
-  // ---- The flock -----------------------------------------------------------------------
-  vec2 C = vec2(0.085 * sin(ang + 0.5 + sd * 0.2), 0.17 + 0.075 * sin(ang * 2.0 + 1.1));
-  vec2 qU = U - C;
-  // Pointer wind pocket: push birds aside around the cursor.
+  // ---- The flowing river of wings -----------------------------------------------------
+  vec2 W = U;
+  // Pointer wind pocket: bend the stream's sampling coordinates around the cursor.
   vec2 pg = U - ptrU;
   float gd = length(pg);
-  qU += normalize(pg + vec2(1e-4, 2e-4)) * 0.12 * gInteraction * pow(smoothstep(0.36, 0.0, gd), 1.25);
-  // Click pressure wave + bass breathing.
+  W += normalize(pg + vec2(1e-4, 2e-4)) * 0.14 * gInteraction * pow(smoothstep(0.4, 0.0, gd), 1.25);
+  // Click pressure wave: push the river outward from the pointer, then let it close.
   float age = 1.0 - gPulse;
-  qU *= 1.0 + 0.18 * gPulse * sin(age * PI) + 0.035 * gAudioBeat - 0.045 * gAudioBass;
-  float r = length(qU);
-  float a = atan(qU.y, qU.x);
-  float aC = a - ang * orbitTurns - twist * 0.95 * log(r + 0.17);
+  vec2 relP = W - ptrU;
+  W = ptrU + relP * (1.0 + 0.16 * gPulse * sin(age * PI) + 0.03 * gAudioBeat);
 
-  // Soft luminous haze in the shape of the flock.
-  float presPx = mrPresence(r, aC, form, ang);
-  float mistN = fbm(vec2(cos(aC), sin(aC)) * 2.1 + vec2(r * 2.6 + sd, aC * 1.2 + 0.2 * ang), 3);
+  // Soft luminous mist streaming with the ribbon shapes.
+  float slopePx;
+  float xCan = mod(W.x - gPhase * passes * MR_L + 0.5 * MR_L, MR_L) - 0.5 * MR_L;
+  float presPx = mrFlock(vec2(xCan, W.y), ang, form, sd, bend, slopePx);
+  float mistN = fbm(vec2(W.x * 2.2 + 0.4 * sin(ang + W.y * 3.0), W.y * 5.0 - 0.3 * ang + sd), 3);
   vec3 mistCol = mix(pal(0.3), pal(0.64), 0.4 + 0.35 * mistN);
-  col += mistCol * smoothstep(0.12, 0.8, presPx) * (0.18 + 0.2 * mistN) * 0.55 * (0.55 + 0.45 * hazeK) * (1.0 + 0.25 * gAudioMid);
-  col += pal(0.5) * 0.08 * exp(-r * 2.6) * 0.5 * (1.0 + 0.4 * gAudioBass);
-  // Click wind ember at the pointer.
-  col += mix(pal(0.72), vec3(1.0), 0.4) * exp(-gd * gd * 22.0) * gInteraction * 0.16;
+  col += mistCol * smoothstep(0.1, 0.8, presPx * (0.55 + 0.45 * mistN)) * 0.13 * (0.55 + 0.45 * hazeK) * (1.0 + 0.25 * gAudioMid);
+  col += mix(pal(0.72), vec3(1.0), 0.4) * exp(-gd * gd * 22.0) * gInteraction * 0.7 * 0.16;
 
-  // Far, mid and near layers of birds.
-  vec3 layerFar = mrLayer(r, aC, ang, form, densK, 0.95 * bsize, 148.0, 38.0, 0.0, 0.0, 1.7, 0.0, 0.52, 1.0);
-  vec3 layerMid = mrLayer(r, aC, ang, form, densK, 1.08 * bsize, 84.0, 21.0, 0.37, 0.21, 5.3, 0.0, 0.9, 0.96);
-  vec3 layerNear = mrLayer(r, aC, ang, form, densK, 1.28 * bsize, 46.0, 11.0, 0.71, 0.44, 9.1, 1.0, 1.28, 0.8);
+  // Three streaming layers: far motes, mid streaks, near gull-wing silhouettes.
+  vec3 layerFar = mrLayer(W, ang, presPx, slopePx, densK, 0.86 * bsize, 98.0, 38.0, passes, 1.7, 0.0, 0.5, 0.84);
+  vec3 layerMid = mrLayer(W, ang, presPx, slopePx, densK, 1.0 * bsize, 66.0, 24.0, passes, 5.3, 0.0, 0.86, 0.72);
+  vec3 layerNear = mrLayer(W, ang, presPx, slopePx, densK, 1.08 * bsize, 36.0, 13.0, passes, 9.1, 1.0, 1.22, 0.5);
   col += (layerFar + layerMid + layerNear) * (1.0 + 0.12 * gAudioLevel);
 
-  // A few stray birds orbiting just outside the main body add life and depth.
-  for (int i = 0; i < 7; i++) {
-    float fi = float(i);
-    float oa = ang * (1.0 + mod(fi, 2.0)) + fi * 1.7 + sd;
-    float orad = 0.72 + 0.22 * hash11(fi * 4.7 + sd);
-    vec2 dp = vec2(cos(oa) * orad, sin(oa) * orad * 0.78 + 0.06 * sin(oa * 2.0 + fi));
-    vec2 dq = qU - dp;
-    float sp = exp(-(dq.x * dq.x * 3200.0 + dq.y * dq.y * 21000.0)) * (0.55 + 0.45 * sin(ang * 6.0 + fi * 2.1));
-    col += mix(pal(0.66), pal(0.94), 0.45) * sp * 0.85 * (0.75 + 0.4 * gAudioHigh);
-  }
-
-  // ---- Beat / click ribbons and interaction ---------------------------------------------
+  // ---- Beat / click rings and interaction ----------------------------------------------
   float beatR = (1.0 - gAudioBeat) * 1.5;
-  col += mix(pal(0.62), pal(0.9), 0.5) * gAudioBeat * exp(-pow((length(qU) - beatR) * 6.8, 2.0)) * 0.24;
+  col += mix(pal(0.62), pal(0.9), 0.5) * gAudioBeat * exp(-pow((length(U - ptrU) - beatR) * 6.8, 2.0)) * 0.16 * (1.0 - smoothstep(0.03, 0.2, dot(col, vec3(0.333))));
 
   vec2 pd = p - ptr;
   float pd2 = dot(pd, pd);
-  col += pal(0.76) * exp(-pd2 * 78.0) * gInteraction * (0.42 + 0.2 * gAudioHigh);
-  col += mix(pal(0.76), vec3(1.0), 0.45) * pulseRing(p, 1.25, 0.055) * 0.72;
-  col += pal(0.6) * pulseRing(p, 0.94, 0.2) * 0.28;
-  col += pal(0.78) * pulseRing(p, 1.55, 0.12) * 0.18;
+  col += pal(0.76) * exp(-pd2 * 78.0) * gInteraction * (0.34 + 0.16 * gAudioHigh);
+  col += mix(pal(0.76), vec3(1.0), 0.45) * pulseRing(p, 1.25, 0.05) * 0.42;
+  col += pal(0.6) * pulseRing(p, 0.94, 0.18) * 0.12;
 
   // ---- Finish ---------------------------------------------------------------------------
   col *= 1.0 + 0.06 * gAudioLevel + 0.06 * gAudioBeat;

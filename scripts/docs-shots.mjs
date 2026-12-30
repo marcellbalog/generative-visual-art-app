@@ -45,7 +45,7 @@ fs.mkdirSync('docs/screenshots/presets', { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
-  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-gpu-sandbox'],
+  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-gpu'],
 })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
 const errors = []

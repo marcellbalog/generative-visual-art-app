@@ -5,7 +5,7 @@ fs.mkdirSync('e2e-artifacts/tour', { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
-  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-gpu-sandbox'],
+  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-gpu'],
 })
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })
 const logs = []

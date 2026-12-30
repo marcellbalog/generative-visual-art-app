@@ -1,6 +1,6 @@
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <div className={`logo ${compact ? 'is-compact' : ''}`} aria-label="LumaForge">
+    <div className={`logo ${compact ? 'is-compact' : ''}`} aria-label="lumadisplay">
       <svg className="logo-mark" viewBox="0 0 40 40" aria-hidden="true">
         <defs>
           <linearGradient id="lf-logo-grad" x1="0" y1="0" x2="1" y2="1">
@@ -24,7 +24,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       {!compact ? (
         <>
           <span className="logo-word">
-            Luma<span>Forge</span>
+            luma<span>display</span>
           </span>
           <span className="logo-tag">Studio</span>
         </>

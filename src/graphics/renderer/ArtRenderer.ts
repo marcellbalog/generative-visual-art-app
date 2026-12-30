@@ -269,7 +269,7 @@ export class ArtRenderer {
     this.renderPass = new RenderPass(this.displayScene, this.camera)
     this.bloomPass = new UnrealBloomPass(new THREE.Vector2(2, 2), 0.36, 0.62, 0.52)
     this.finalPass = new ShaderPass({
-      name: 'LumaForgeFinal',
+      name: 'lumadisplayFinal',
       uniforms: {
         tDiffuse: { value: null },
         uIntensity: { value: 1 },

@@ -69,6 +69,7 @@ interface UIPrefs {
   audioIntensity: number
 }
 
+// Legacy key retained so existing local UI preferences survive the rename.
 const PREFS_KEY = 'lumaforge.prefs.v1'
 
 function loadPrefs(): UIPrefs {

@@ -406,7 +406,7 @@ export function sanitizeProject(raw: unknown): ArtProject {
   }
 }
 
-/** Parse project JSON text exported from LumaForge (or a raw project object). */
+/** Parse project JSON text exported from lumadisplay (or a raw project object). */
 export function parseProjectFile(text: string): ArtProject {
   let data: unknown
   try {
@@ -425,10 +425,10 @@ export function parseProjectFile(text: string): ArtProject {
 export function projectFileText(project: ArtProject): string {
   return JSON.stringify(
     {
-      format: 'lumaforge.project',
+      format: 'lumadisplay.project',
       exportVersion: 1,
       exportedAt: new Date().toISOString(),
-      app: 'LumaForge',
+      app: 'lumadisplay',
       project,
     },
     null,

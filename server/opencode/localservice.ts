@@ -161,12 +161,12 @@ export function mapServiceModels(
 
 /**
  * Discover the OpenCode background service used by the OpenCode desktop app.
- * `LUMAFORGE_OPENCODE_SERVICE_FILE` can point at an alternate service
+ * `LUMADISPLAY_OPENCODE_SERVICE_FILE` can point at an alternate service
  * registration file (used by tests / portable setups).
  */
 export async function discoverLocalService(): Promise<LocalServiceConnection | null> {
   try {
-    const file = process.env.LUMAFORGE_OPENCODE_SERVICE_FILE?.trim()
+    const file = process.env.LUMADISPLAY_OPENCODE_SERVICE_FILE?.trim()
     const endpoint = await Service.discover(file ? { file } : undefined)
     if (!endpoint) return null
     const headers = Service.headers(endpoint)

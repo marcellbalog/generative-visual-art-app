@@ -1,8 +1,8 @@
-# LumaForge — Generative Visual Art Studio
+# lumadisplay — Generative Visual Art Studio
 ## Product specification and one-shot implementation brief
 
 **Document purpose:** Give this file to an OpenCode coding agent as the product brief, technical direction, implementation plan, and acceptance test.  
-**Working product name:** LumaForge  
+**Working product name:** lumadisplay  
 **Product category:** Desktop-first generative visual art playground  
 **Primary goal:** Help one person create, explore, modify, combine, animate, and export visually compelling procedural artwork in real time.  
 **Important product principle:** This is a creative instrument, not a productivity dashboard and not a prompt-only AI image generator.
@@ -13,7 +13,7 @@
 
 ## 0. Your mission
 
-Build a polished, working first version of **LumaForge**, a desktop-first generative visual art studio. The user should be able to open the application, immediately see a beautiful animated procedural artwork, explore a curated preset library, modify the artwork through meaningful controls, create controlled variations, combine visual layers, save projects, and export still images.
+Build a polished, working first version of **lumadisplay**, a desktop-first generative visual art studio. The user should be able to open the application, immediately see a beautiful animated procedural artwork, explore a curated preset library, modify the artwork through meaningful controls, create controlled variations, combine visual layers, save projects, and export still images.
 
 The application must be genuinely functional. Do not deliver a static mockup, a dashboard full of nonfunctional buttons, or a single shader dressed up as many presets. The graphics must render in real time and the controls must visibly affect the result.
 
@@ -56,7 +56,7 @@ The first version is complete only when all of the following are true:
 
 ## 3. Product vision
 
-LumaForge is a playground for creating beautiful, strange, atmospheric, hypnotic, and expressive digital visuals. It should feel like a blend of a generative art instrument, a motion-design tool, and a shader playground.
+lumadisplay is a playground for creating beautiful, strange, atmospheric, hypnotic, and expressive digital visuals. It should feel like a blend of a generative art instrument, a motion-design tool, and a shader playground.
 
 The user is not expected to know GLSL, mathematics, or graphics programming. They should be able to start with a preset, make intuitive adjustments, discover surprising combinations, and gradually develop their own visual language.
 

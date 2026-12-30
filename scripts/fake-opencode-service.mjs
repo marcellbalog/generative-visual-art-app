@@ -1,5 +1,5 @@
 // Protocol-compatible fake of the OpenCode desktop app's local background service.
-// Used only to verify LumaForge's `@opencode/client` integration without a real
+// Used only to verify lumadisplay's `@opencode/client` integration without a real
 // OpenCode installation. It writes a registration file (the same JSON shape the
 // OpenCode app writes to ~/.local/state/opencode/service.json) and serves the
 // handful of endpoints the client uses:

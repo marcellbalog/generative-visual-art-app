@@ -37,7 +37,7 @@ function makeWav({ seconds = 3, sampleRate = 44100, frequency = 70, pulseHz = 2.
 const browser = await chromium.launch({
   channel: 'chrome',
   headless: true,
-  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--disable-gpu-sandbox', '--autoplay-policy=no-user-gesture-required'],
+  args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-gpu', '--autoplay-policy=no-user-gesture-required'],
 })
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 })
 const errors = []
@@ -50,11 +50,16 @@ page.on('console', (m) => {
 page.on('pageerror', (e) => errors.push('pageerror: ' + e.message))
 
 const results = {}
-const frameShot = () => page.locator('[data-preview-frame]').screenshot()
+const frameShot = () => page.locator('[data-preview-frame]').screenshot({ timeout: 60000 })
 
 await page.goto('http://localhost:5173', { waitUntil: 'domcontentloaded' })
 await page.waitForSelector('[data-testid="stage-canvas"]', { timeout: 30000 })
-await page.waitForTimeout(2800)
+// Let the real-render thumbnail pass finish so it cannot stall element screenshots.
+for (let i = 0; i < 240; i++) {
+  if ((await page.locator('.preset-thumb img').count()) >= 23) break
+  await page.waitForTimeout(250)
+}
+await page.waitForTimeout(1800)
 // Hide the animated CSS hint dot so element screenshots only compare artwork pixels.
 await page.addStyleTag({ content: '.interaction-hint{display:none !important}' })
 

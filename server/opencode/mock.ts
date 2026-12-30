@@ -1,5 +1,5 @@
 // Development-only mock creative assistant.
-// Enabled explicitly with LUMAFORGE_AI_MODE=mock. The UI labels it clearly as a
+// Enabled explicitly with LUMADISPLAY_AI_MODE=mock. The UI labels it clearly as a
 // mock provider; it never pretends to be a real model. Used by tests and for
 // exploring the AI preview/apply workflow without an OpenCode server.
 

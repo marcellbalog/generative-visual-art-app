@@ -5,6 +5,7 @@ import { renderThumbnail } from '../../graphics/export/offscreen'
 
 // Preset library thumbnails are rendered once per browser session with the real
 // WebGL engine and cached in memory + sessionStorage so the library stays instant.
+// Legacy key retained so cached thumbnails and session state survive the rename.
 const CACHE_KEY = 'lumaforge.presetThumbs.v3'
 const cache = new Map<string, string>()
 const listeners = new Set<() => void>()

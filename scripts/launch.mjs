@@ -1,11 +1,11 @@
-// One-click launcher for LumaForge.
+// One-click launcher for lumadisplay.
 //
 //   node scripts/launch.mjs              install if needed, rebuild if stale, start server, open browser
 //   node scripts/launch.mjs --rebuild    force a production rebuild first
 //   node scripts/launch.mjs --mock       start with the clearly-labeled development mock AI provider
 //   node scripts/launch.mjs --no-browser start the server without opening a browser
 //
-// It is also what run-lumaforge.cmd / run-lumaforge.command call, so a double-click
+// It is also what run-lumadisplay.cmd / run-lumadisplay.command call, so a double-click
 // is enough on Windows, macOS and Linux.
 
 import { spawn, spawnSync } from 'node:child_process'
@@ -30,11 +30,11 @@ const BASE_PORT = Number(process.env.BRIDGE_PORT ?? 8787)
 const PORT_SCAN = 12
 
 function log(msg) {
-  console.log(`[LumaForge] ${msg}`)
+  console.log(`[lumadisplay] ${msg}`)
 }
 
 function fail(msg) {
-  console.error(`\n[LumaForge] ${msg}\n`)
+  console.error(`\n[lumadisplay] ${msg}\n`)
   process.exit(1)
 }
 
@@ -92,12 +92,12 @@ function ensureBuild() {
     log('Production build is up to date.')
     return
   }
-  log(forceRebuild ? 'Rebuilding LumaForge (requested)...' : 'Building LumaForge (first run or sources changed)...')
-  runStep('Building LumaForge', 'npm run build')
+  log(forceRebuild ? 'Rebuilding lumadisplay (requested)...' : 'Building lumadisplay (first run or sources changed)...')
+  runStep('Building lumadisplay', 'npm run build')
 }
 
 // ---------------------------------------------------------------- port helpers
-function probeLumaForge(port) {
+function probeLumadisplay(port) {
   return new Promise((resolve) => {
     const req = http.get({ host: '127.0.0.1', port, path: '/api/health', timeout: 700 }, (res) => {
       let body = ''
@@ -105,7 +105,7 @@ function probeLumaForge(port) {
       res.on('end', () => {
         try {
           const json = JSON.parse(body)
-          resolve(json && json.service === 'lumaforge-bridge' ? json : null)
+          resolve(json && json.service === 'lumadisplay-bridge' ? json : null)
         } catch {
           resolve(null)
         }
@@ -123,7 +123,7 @@ function waitForHealth(port, timeoutMs) {
   const start = Date.now()
   return new Promise((resolve) => {
     const attempt = async () => {
-      const health = await probeLumaForge(port)
+      const health = await probeLumadisplay(port)
       if (health) return resolve(health)
       if (Date.now() - start > timeoutMs) return resolve(null)
       setTimeout(attempt, 250)
@@ -159,7 +159,7 @@ function openBrowser(url) {
 function printBanner(url, info) {
   const line = '='.repeat(58)
   console.log(`\n${line}`)
-  console.log('  LumaForge is running')
+  console.log('  lumadisplay is running')
   console.log(`  Studio + AI bridge:  ${url}`)
   if (useMockAi || info?.mode === 'mock') {
     console.log('  AI provider:         MOCK (development only - simulated responses)')
@@ -172,16 +172,16 @@ function printBanner(url, info) {
 
 // ---------------------------------------------------------------- main
 async function main() {
-  log('Starting LumaForge...')
+  log('Starting lumadisplay...')
 
   // 1. Reuse an instance that is already running.
   if (!forceRebuild && !useMockAi) {
     for (let i = 0; i < PORT_SCAN; i++) {
       const port = BASE_PORT + i
-      const health = await probeLumaForge(port)
+      const health = await probeLumadisplay(port)
       if (health) {
         const url = `http://127.0.0.1:${port}`
-        log(`LumaForge is already running at ${url} - opening it.`)
+        log(`lumadisplay is already running at ${url} - opening it.`)
         openBrowser(url)
         return
       }
@@ -207,8 +207,8 @@ async function main() {
   const serverEntry = path.join(root, 'dist-server', 'index.js')
   if (!existsSync(serverEntry)) fail('Compiled server was not found (dist-server/index.js). Run "npm run build" and try again.')
   const env = { ...process.env, BRIDGE_PORT: String(port) }
-  if (useMockAi) env.LUMAFORGE_AI_MODE = 'mock'
-  else if (!env.LUMAFORGE_AI_MODE) env.LUMAFORGE_AI_MODE = 'opencode'
+  if (useMockAi) env.LUMADISPLAY_AI_MODE = 'mock'
+  else if (!env.LUMADISPLAY_AI_MODE) env.LUMADISPLAY_AI_MODE = 'opencode'
 
   const server = spawn(process.execPath, [serverEntry], { cwd: root, env, stdio: 'inherit' })
   let shuttingDown = false
@@ -233,7 +233,7 @@ async function main() {
   })
   server.on('exit', (code) => {
     if (!shuttingDown) {
-      console.error(`\n[LumaForge] The local server stopped unexpectedly (exit code ${code ?? 'unknown'}).`)
+      console.error(`\n[lumadisplay] The local server stopped unexpectedly (exit code ${code ?? 'unknown'}).`)
       process.exit(code ?? 1)
     }
   })

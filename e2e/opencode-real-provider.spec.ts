@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test'
 // client, discovery, auth, sessions, prompt validation/repair) against a
 // protocol-compatible fake OpenCode server (scripts/fake-opencode.mjs) that
 // requires the basic-auth password "secret".
-// The bridge must be started WITHOUT LUMAFORGE_AI_MODE=mock.
+// The bridge must be started WITHOUT LUMADISPLAY_AI_MODE=mock.
 
 async function waitForStudio(page: Page) {
   await page.goto('/')

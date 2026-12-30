@@ -4,7 +4,7 @@
 //
 // Candidate order:
 //   1. OPENCODE_SERVER_URL environment variable (explicit)
-//   2. Server URL configured from the LumaForge AI settings panel (bridge memory only)
+//   2. Server URL configured from the lumadisplay AI settings panel (bridge memory only)
 //   3. The well-known local default `http://127.0.0.1:4096` used by `opencode serve`
 //      — probed, never trusted without a verified response.
 

@@ -177,7 +177,7 @@ const FALLBACK_TOOLS_OFF = [
 ]
 
 function sandboxDir(): string {
-  const dir = path.join(os.tmpdir(), 'lumaforge-opencode-sandbox')
+  const dir = path.join(os.tmpdir(), 'lumadisplay-opencode-sandbox')
   try {
     mkdirSync(dir, { recursive: true })
   } catch {
@@ -251,7 +251,7 @@ export class OpenCodeAssistantService {
   private serviceState: ServiceSnapshot | null = null
 
   constructor() {
-    const envMode = (process.env.LUMAFORGE_AI_MODE ?? '').trim().toLowerCase()
+    const envMode = (process.env.LUMADISPLAY_AI_MODE ?? '').trim().toLowerCase()
     this.mode = envMode === 'mock' ? 'mock' : 'opencode'
     if (process.env.OPENCODE_SERVER_URL) {
       // Optional hint only; the URL is still verified through the SDK before use.
@@ -474,7 +474,7 @@ export class OpenCodeAssistantService {
    * Returns null when no local service is registered/reachable.
    */
   private async getServiceConnection(force = false): Promise<ServiceSnapshot | null> {
-    if (process.env.LUMAFORGE_DISABLE_LOCAL_SERVICE === '1') return null
+    if (process.env.LUMADISPLAY_DISABLE_LOCAL_SERVICE === '1') return null
     const now = Date.now()
     if (!force && this.serviceState && now - this.serviceState.at < 1800) return this.serviceState
     const conn = await discoverLocalService()
@@ -749,7 +749,7 @@ export class OpenCodeAssistantService {
     try {
       let session: Awaited<ReturnType<typeof client.session.create>>
       try {
-        session = await client.session.create({ body: { title: 'LumaForge Studio' }, query: { directory: sandboxDir() } })
+        session = await client.session.create({ body: { title: 'lumadisplay Studio' }, query: { directory: sandboxDir() } })
       } catch (err) {
         throw new BridgeError(`Could not create an OpenCode session: ${describeError(err) || 'connection failed'}`, 502)
       }
