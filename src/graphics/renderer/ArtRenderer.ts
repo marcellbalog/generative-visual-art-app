@@ -7,6 +7,7 @@ import type { EffectLayer, EffectRecipe, ParamValue, PreviewQuality, RenderSetti
 import { GLSL_COMMON, FULLSCREEN_VERT } from '../../effects/glsl/common'
 import { HAZE_FRAG, PARTICLE_FRAG, PARTICLE_VERT } from '../../effects/glsl/particle'
 import { STELLAR_FRAG, STELLAR_HAZE_FRAG, STELLAR_VERT } from '../../effects/glsl/stellarMaelstrom'
+import { SNOW_FRAG, SNOW_HAZE_FRAG, SNOW_VERT } from '../../effects/glsl/snowfall'
 import { getPreset, getPresetShader, requirePreset } from '../../effects/registry'
 import { buildParticleGeometry } from './particleGeometry'
 import { clamp } from '../../utils/rng'
@@ -39,10 +40,39 @@ export const QUALITY_PROFILES: Record<PreviewQuality, QualityProfile> = {
 
 const MAX_PREVIEW_DIM = 2560
 const PULSE_LIFE = 1.9
-const STELLAR_PARTICLE_MULTIPLIER = 2.1
+
+interface ParticleShaderVariant {
+  vert: string
+  frag: string
+  haze: string
+  multiplier: number
+  /** Trail slices per particle; null keeps the quality profile's segment count. */
+  segments: number | null
+}
+
+// particleField presets that bring their own shaders and particle budgets.
+// Every other particle preset (Particle Constellation) uses the shared flow-field shader.
+const PARTICLE_VARIANTS: Record<string, ParticleShaderVariant> = {
+  stellarMaelstrom: {
+    vert: STELLAR_VERT,
+    frag: STELLAR_FRAG,
+    haze: STELLAR_HAZE_FRAG,
+    multiplier: 2.1,
+    segments: null,
+  },
+  snowfall: {
+    vert: SNOW_VERT,
+    frag: SNOW_FRAG,
+    haze: SNOW_HAZE_FRAG,
+    multiplier: 9.0,
+    // Snowflakes are head sprites only: no trail geometry is generated or drawn.
+    segments: 0,
+  },
+}
 
 function particleCountFor(presetId: string, base: number, density: number): number {
-  const scaled = Math.round(base * (presetId === 'stellarMaelstrom' ? STELLAR_PARTICLE_MULTIPLIER : 1))
+  const variant = PARTICLE_VARIANTS[presetId]
+  const scaled = Math.round(base * (variant ? variant.multiplier : 1))
   return Math.max(24, Math.round(scaled * density))
 }
 
@@ -575,7 +605,8 @@ export class ArtRenderer {
       const p = QUALITY_PROFILES[this.quality]
       const density = clamp(Number(layer.params.density ?? 0.8), 0.05, 1)
       const count = particleCountFor(layer.presetId, p.particleBase, density)
-      return `particleField:${layer.presetId}:${layer.seed}:${count}:${p.segments}:${p.flowSteps}`
+      const segments = PARTICLE_VARIANTS[layer.presetId]?.segments ?? p.segments
+      return `particleField:${layer.presetId}:${layer.seed}:${count}:${segments}:${p.flowSteps}`
     }
     return `${layer.type}:${layer.presetId}`
   }
@@ -650,9 +681,9 @@ export class ArtRenderer {
     const profile = QUALITY_PROFILES[this.quality]
     const preset = requirePreset(layer.presetId)
     const density = clamp(Number(layer.params.density ?? 0.8), 0.05, 1)
-    const isStellar = preset.id === 'stellarMaelstrom'
+    const variant = PARTICLE_VARIANTS[preset.id]
     const count = particleCountFor(layer.presetId, profile.particleBase, density)
-    const segments = profile.segments
+    const segments = variant ? (variant.segments ?? profile.segments) : profile.segments
     const geometry = buildParticleGeometry(layer.seed, count, segments)
     const pal = paletteUniform(Array.isArray(layer.params.palette) ? (layer.params.palette as string[]) : [])
 
@@ -703,11 +734,11 @@ export class ArtRenderer {
       hazeUniforms[`u_${d.key}`] = { value: hazeValue }
     }
     const material = new THREE.ShaderMaterial({
-      vertexShader: isStellar ? STELLAR_VERT : PARTICLE_VERT,
-      fragmentShader: isStellar ? STELLAR_FRAG : PARTICLE_FRAG,
+      vertexShader: variant ? variant.vert : PARTICLE_VERT,
+      fragmentShader: variant ? variant.frag : PARTICLE_FRAG,
       uniforms,
-      defines: isStellar ? {} : { FLOW_STEPS: profile.flowSteps },
-      side: isStellar ? THREE.DoubleSide : THREE.FrontSide,
+      defines: variant ? {} : { FLOW_STEPS: profile.flowSteps },
+      side: variant ? THREE.DoubleSide : THREE.FrontSide,
       transparent: true,
       depthTest: false,
       depthWrite: false,
@@ -721,7 +752,7 @@ export class ArtRenderer {
     })
     const hazeMaterial = new THREE.ShaderMaterial({
       vertexShader: QUAD_VERT,
-      fragmentShader: isStellar ? STELLAR_HAZE_FRAG : HAZE_FRAG,
+      fragmentShader: variant ? variant.haze : HAZE_FRAG,
       uniforms: hazeUniforms,
       depthTest: false,
       depthWrite: false,
@@ -729,8 +760,6 @@ export class ArtRenderer {
     })
     const mesh = new THREE.Mesh(geometry, material)
     mesh.frustumCulled = false
-    // Keep a reference to the preset so future param additions are validated consistently.
-    void preset
     return {
       kind: 'particle',
       key: this.runtimeKey(layer),

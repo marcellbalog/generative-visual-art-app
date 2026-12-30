@@ -26,6 +26,7 @@ const PRESET_IDS = [
   ['stormChaser', 'Storm Chaser'],
   ['murmuration', 'Murmuration'],
   ['stellarMaelstrom', 'Stellar Maelstrom'],
+  ['snowfall', 'Snowfall'],
 ] as const
 
 function collectErrors(page: Page): string[] {
@@ -62,7 +63,7 @@ async function setQuality(page: Page, quality: 'low' | 'balanced' | 'high') {
 
 test.describe('lumadisplay studio', () => {
   test('first launch loads the studio, renders every preset distinctly and logs no errors', async ({ page }) => {
-    // Twenty-four presets + thumbnail generation + pairwise frame comparison.
+    // Twenty-five presets + thumbnail generation + pairwise frame comparison.
     // Hardware WebGL is fast; this generous timeout only covers a software fallback.
     test.setTimeout(420_000)
     const errors = collectErrors(page)
@@ -72,11 +73,11 @@ test.describe('lumadisplay studio', () => {
     await expect(page.getByTestId('project-name')).toHaveValue(/Chromatic Current/)
     await expect(page.locator('.stage-chip-title')).toHaveText('Chromatic Current')
 
-    // Preset library discovers all twenty-four presets with rendered thumbnails.
-    await expect(page.locator('[data-preset-id]')).toHaveCount(24)
+    // Preset library discovers all twenty-five presets with rendered thumbnails.
+    await expect(page.locator('[data-preset-id]')).toHaveCount(25)
     await expect
       .poll(async () => page.locator('.preset-thumb img').count(), { timeout: 150_000 })
-      .toBeGreaterThanOrEqual(24)
+      .toBeGreaterThanOrEqual(25)
 
     const frames = new Map<string, Buffer>()
     for (const [id, name] of PRESET_IDS) {
@@ -99,6 +100,7 @@ test.describe('lumadisplay studio', () => {
         stormChaser: 1200,
         murmuration: 1100,
         stellarMaelstrom: 1400,
+        snowfall: 1200,
       }
       await page.waitForTimeout(waitMs[id] ?? 1000)
       const shot = await frameShot(page)

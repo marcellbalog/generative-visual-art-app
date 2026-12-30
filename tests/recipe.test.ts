@@ -3,6 +3,7 @@ import { PRESETS, EFFECT_FAMILIES, getPresetShader } from '../src/effects/regist
 import { createLayerFromPreset, createRecipeFromPreset, createStarterProject, makeDefaultParams } from '../src/effects/factory'
 import { CURATED_PALETTES, getPaletteColors } from '../src/effects/palettes'
 import { STELLAR_FRAG, STELLAR_HAZE_FRAG, STELLAR_VERT } from '../src/effects/glsl/stellarMaelstrom'
+import { SNOW_FRAG, SNOW_HAZE_FRAG, SNOW_VERT } from '../src/effects/glsl/snowfall'
 import {
   ValidationError,
   parseProjectFile,
@@ -84,7 +85,7 @@ describe('preset registry', () => {
       expect(getPresetShader(id).length, id).toBeGreaterThan(3000)
       expect(preset!.params.length, id).toBeGreaterThanOrEqual(7)
     }
-    expect(PRESETS).toHaveLength(24)
+    expect(PRESETS).toHaveLength(25)
     const categories = new Set(PRESETS.map((p) => p.category))
     for (const cat of ['Cosmic', 'Light', 'Fractal', 'Worlds']) expect(categories.has(cat as never), cat).toBe(true)
   })
@@ -120,6 +121,32 @@ describe('preset registry', () => {
     expect(flight.defaultValue).toBe('1')
     expect((flight.options ?? []).map((o) => o.value)).toEqual(['1', '0'])
     expect(makeDefaultParams('stellarMaelstrom').flight).toBe('1')
+  })
+
+  it('ships the Snowfall 3D particle storm with its dedicated shaders and palette', () => {
+    const preset = PRESETS.find((p) => p.id === 'snowfall')
+    expect(preset).toBeTruthy()
+    expect(preset!.type).toBe('particleField')
+    expect(getPaletteColors(preset!.defaultPaletteId)).toEqual(['#030A18', '#0D2440', '#27B7A9', '#9FE8FF', '#FFF4E0'])
+    expect(preset!.params.length).toBeGreaterThanOrEqual(8)
+    const shaderSource = `${SNOW_VERT}\n${SNOW_FRAG}\n${SNOW_HAZE_FRAG}`
+    for (const d of preset!.params) {
+      if (d.key === 'palette' || d.key === 'paletteId') continue
+      expect(shaderSource, d.key).toContain(`u_${d.key}`)
+    }
+    // The particle and backdrop shaders share the gliding camera rig, audio and pulse state.
+    for (const token of ['u_glide', 'gPhase', 'gAudioBass', 'gAudioMid', 'gAudioHigh', 'gAudioBeat', 'gPointerDesign', 'gPulse']) {
+      expect(SNOW_VERT, token).toContain(token)
+      expect(SNOW_HAZE_FRAG, token).toContain(token)
+    }
+    expect(SNOW_VERT.length).toBeGreaterThan(2500)
+    expect(SNOW_FRAG.length).toBeGreaterThan(1500)
+    expect(SNOW_HAZE_FRAG.length).toBeGreaterThan(3000)
+    // Wind selects map to whole integer fall/stream cycles per loop so the loop closes seamlessly.
+    const wind = preset!.params.find((p) => p.key === 'wind')!
+    expect(wind.type).toBe('select')
+    expect((wind.options ?? []).map((o) => o.value)).toEqual(['1', '2', '3', '4'])
+    expect(makeDefaultParams('snowfall').wind).toBe('2')
   })
 
   it('builds canonical recipes from every preset', () => {

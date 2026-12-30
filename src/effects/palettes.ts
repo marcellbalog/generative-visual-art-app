@@ -82,6 +82,11 @@ export const CURATED_PALETTES: CuratedPalette[] = [
     colors: ['#03030F', '#23105E', '#7048FF', '#22E1FF', '#FFD37A'],
   },
   {
+    id: 'polar-dusk',
+    name: 'Polar Dusk',
+    colors: ['#030A18', '#0D2440', '#27B7A9', '#9FE8FF', '#FFF4E0'],
+  },
+  {
     id: 'aurora-jade',
     name: 'Aurora Jade',
     colors: ['#03070F', '#072A36', '#17A589', '#86F0C6', '#E9E4FF'],

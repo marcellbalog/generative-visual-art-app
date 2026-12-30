@@ -30,6 +30,7 @@ const ids = only.length
       'stormChaser',
       'murmuration',
       'stellarMaelstrom',
+      'snowfall',
     ]
 const waits = {
   particleConstellation: 6500,
@@ -44,6 +45,7 @@ const waits = {
   stormChaser: 5500,
   murmuration: 5500,
   stellarMaelstrom: 5500,
+  snowfall: 4500,
 }
 
 const browser = await chromium.launch({

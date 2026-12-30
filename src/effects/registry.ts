@@ -662,6 +662,28 @@ export const PRESETS: PresetDefinition[] = [
       ...colorParams('comet-aurora'),
     ],
   },
+  {
+    id: 'snowfall',
+    name: 'Snowfall',
+    type: 'particleField',
+    category: 'Particles',
+    system: '3D GPU snowfall',
+    description: 'A true 3D GPU snowstorm drifting over a polar night. Thousands of world-space snowflakes stream toward the camera, curling in wind gusts and tumbling into six-armed crystals and soft near-lens bokeh. Behind them an aurora sweeps over a haloed moon, snowy mountain ridges, a pine forest and warm distant cabin lights. Pointer stirs the snowfall; click puffs it outward.',
+    defaultSeed: 61247,
+    defaultPaletteId: 'polar-dusk',
+    durationSeconds: 14,
+    interactive: true,
+    params: [
+      sel('wind', 'Wind', '2', [['1', 'Calm'], ['2', 'Breeze'], ['3', 'Gusts'], ['4', 'Blizzard']], 'Weather', 'Whole falls and toward-camera streams per loop, plus stronger wind gusts (1–4).'),
+      num('glide', 'Camera glide', 0, 1.5, 1.0, { group: 'Weather', variant: [0.4, 1.35], description: 'How far the camera drifts and sways through the snow; 0 holds a fixed frame.' }),
+      num('drift', 'Wind swirl', 0, 2, 1.0, { group: 'Snow', variant: [0.5, 1.6], description: 'Lateral gust curl, flake flutter and aurora sway.' }),
+      num('size', 'Flake size', 0.5, 1.6, 1.0, { group: 'Snow', variant: [0.8, 1.3], description: 'Perspective-scaled size of snowflake crystals and bokeh discs.' }),
+      num('density', 'Snow density', 0.25, 1.0, 0.9, { group: 'Snow', variant: [0.5, 1.0], description: 'Fraction of the available GPU snowflakes that are active.' }),
+      num('glints', 'Snow glints', 0, 1.5, 0.7, { group: 'Look', variant: [0.3, 1.2], description: 'Twinkle, sparkle and four-point glints on the falling flakes.' }),
+      num('haze', 'Aurora haze', 0.2, 1.5, 0.9, { group: 'Look', variant: [0.55, 1.3], description: 'Brightness of the aurora curtains, moon halo, snowy ridges, pines and cabin lights.' }),
+      ...colorParams('polar-dusk'),
+    ],
+  },
 ]
 
 const PRESET_MAP: Record<string, PresetDefinition> = Object.fromEntries(PRESETS.map((p) => [p.id, p]))
