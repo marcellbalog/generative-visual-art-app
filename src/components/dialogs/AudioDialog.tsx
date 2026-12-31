@@ -21,6 +21,7 @@ import { useAppStore } from '../../state/store'
 import { useAudioStore } from '../../features/audio/audioStore'
 import { audioBus, type AudioFrame } from '../../features/audio/audioBus'
 import { supportsSystemAudioCapture, supportsAudioInput } from '../../features/audio/audioEngine'
+import { AUDIO_REACTION_STYLES } from '../../features/audio/reaction'
 
 const BARS: { key: keyof AudioFrame; label: string; color: string }[] = [
   { key: 'bass', label: 'Bass', color: '#a78bfa' },
@@ -56,7 +57,7 @@ function AudioMeter() {
     <div className="audio-meter-card" data-testid="audio-meter">
       <div className="audio-meter-head">
         <span className="audio-meter-title">
-          <Activity size={13} /> Live analysis <span className="muted">(local only)</span>
+          <Activity size={13} /> Live analysis
         </span>
       </div>
       <div className="audio-meter-body">
@@ -94,8 +95,10 @@ export function AudioDialog() {
   const closeModal = useAppStore((s) => s.closeModal)
   const audioReact = useAppStore((s) => s.ui.audioReact)
   const audioIntensity = useAppStore((s) => s.ui.audioIntensity)
+  const audioStyle = useAppStore((s) => s.ui.audioStyle)
   const setAudioReact = useAppStore((s) => s.setAudioReact)
   const setAudioIntensity = useAppStore((s) => s.setAudioIntensity)
+  const setAudioStyle = useAppStore((s) => s.setAudioStyle)
   const audio = useAudioStore()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -109,11 +112,12 @@ export function AudioDialog() {
   const active = audio.mode !== null
   const isBufferSource = audio.mode === 'file' || audio.mode === 'demo'
   const intensityPct = ((audioIntensity - 0.2) / 1.8) * 100
+  const styleInfo = AUDIO_REACTION_STYLES.find((o) => o.id === audioStyle) ?? AUDIO_REACTION_STYLES[0]
 
   return (
     <Modal
       title="Music reactivity"
-      subtitle="Make the artwork pulse, ripple and glow along with music playing on your computer. Works for system audio, line-in / Stereo Mix, local files and a built-in demo loop."
+      subtitle="React to music from your computer, an audio input, a local file or the built-in demo loop."
       icon={<AudioLines size={17} />}
       size="lg"
       onClose={closeModal}
@@ -131,8 +135,8 @@ export function AudioDialog() {
               ) : null}
             </div>
             <p className="audio-top-desc">
-              Drives zoom, shimmer, bloom, beat rings and per-preset responses from the live audio analysis — even while the
-              transport is paused. Turning this off keeps your audio connected but returns the artwork to its normal loop.
+              Drives zoom, glow, colour and per-preset shape responses, even while the transport is paused. Pick how
+              the music should move the artwork.
             </p>
           </div>
           <button
@@ -164,6 +168,34 @@ export function AudioDialog() {
             data-testid="audio-intensity"
           />
           <span className="mono audio-intensity-val">{audioIntensity.toFixed(2)}×</span>
+        </div>
+        <div className="audio-style-block">
+          <div className="audio-style-head">
+            <span className="param-label">
+              <span className="param-label-text">Reaction style</span>
+            </span>
+            <span className="audio-style-current">{styleInfo.hint}</span>
+          </div>
+          <div className="audio-style-seg" role="radiogroup" aria-label="Music reaction style">
+            {AUDIO_REACTION_STYLES.map((o) => (
+              <button
+                key={o.id}
+                type="button"
+                role="radio"
+                aria-checked={audioStyle === o.id}
+                className={`audio-style-btn ${audioStyle === o.id ? 'is-active' : ''}`}
+                onClick={() => setAudioStyle(o.id)}
+                title={o.description}
+                data-testid={`audio-style-${o.id}`}
+              >
+                <span className="audio-style-name">{o.label}</span>
+                <span className="audio-style-hint">{o.hint}</span>
+              </button>
+            ))}
+          </div>
+          <p className="audio-style-desc" data-testid="audio-style-desc">
+            {styleInfo.description}
+          </p>
         </div>
       </section>
 
@@ -235,10 +267,7 @@ export function AudioDialog() {
               <span className="audio-source-tag">System sound / tab audio</span>
             </div>
           </div>
-          <p className="audio-source-desc">
-            Capture whatever is playing on your computer: music in another app, browser, or a tab. Video is discarded
-            immediately — only sound is analysed.
-          </p>
+          <p className="audio-source-desc">Capture whatever is playing on your computer.</p>
           <button
             className="btn btn-primary btn-sm"
             onClick={() => void audio.startSystem()}
@@ -248,11 +277,14 @@ export function AudioDialog() {
             {audio.busy === 'system' ? <Loader2 size={13} className="spin" /> : <MonitorSpeaker size={13} />}
             {audio.mode === 'system' ? 'Change shared audio…' : 'Share computer audio…'}
           </button>
-          <p className="audio-source-hint">
-            In the browser dialog choose <strong>Entire screen</strong> (or the tab playing music) and switch on{' '}
-            <strong>Share system audio</strong> / <strong>Share tab audio</strong>. Chrome and Edge on Windows support system
-            audio capture; on macOS Chrome cannot share system sound — use a loopback input or an audio file instead.
-          </p>
+          <details className="audio-help">
+            <summary>How to share system audio</summary>
+            <p>
+              In the browser dialog choose <strong>Entire screen</strong> (or the tab playing music) and enable{' '}
+              <strong>Share system audio</strong>. Chrome and Edge on Windows can capture system sound; on macOS use an
+              audio input or file instead.
+            </p>
+          </details>
           {!systemSupported ? <p className="audio-source-hint warn-text">Screen/tab audio capture is not available in this browser.</p> : null}
         </section>
 
@@ -266,10 +298,7 @@ export function AudioDialog() {
               <span className="audio-source-tag">Stereo Mix · loopback · microphone</span>
             </div>
           </div>
-          <p className="audio-source-desc">
-            Use an input device. On Windows, enable <strong>Stereo Mix</strong> in Sound settings to route everything your PC
-            plays through an input; virtual loopback devices work on any OS.
-          </p>
+          <p className="audio-source-desc">Use Stereo Mix or a virtual loopback device to route your computer&apos;s output back in.</p>
           <div className="audio-input-row">
             <select
               className="select-input"
@@ -304,10 +333,13 @@ export function AudioDialog() {
             {audio.busy === 'input' ? <Loader2 size={13} className="spin" /> : <Radio size={13} />}
             {audio.mode === 'input' ? 'Switch to this input' : 'Use this input'}
           </button>
-          <p className="audio-source-hint">
-            Device names appear after the browser grants permission. Microphones pick up room sound, so use them at lower
-            intensity for a more musical reaction.
-          </p>
+          <details className="audio-help">
+            <summary>Setup help</summary>
+            <p>
+              Enable <strong>Stereo Mix</strong> in Windows sound settings, or use a loopback device. Microphones pick up
+              room sound — lower the intensity for a cleaner reaction.
+            </p>
+          </details>
           {!inputSupported ? <p className="audio-source-hint warn-text">Audio input capture is not available in this browser.</p> : null}
         </section>
 
@@ -321,10 +353,7 @@ export function AudioDialog() {
               <span className="audio-source-tag">Local track</span>
             </div>
           </div>
-          <p className="audio-source-desc">
-            Pick a song from your computer. It plays right here and drives the artwork with its full mix — ideal for
-            rehearsing a reactive set or testing presets offline.
-          </p>
+          <p className="audio-source-desc">Play a track from your computer while it drives the artwork.</p>
           <input
             ref={fileInputRef}
             type="file"
@@ -346,7 +375,7 @@ export function AudioDialog() {
             {audio.busy === 'file' ? <Loader2 size={13} className="spin" /> : <FolderOpen size={13} />}
             {audio.mode === 'file' ? 'Choose another file…' : 'Choose audio file…'}
           </button>
-          <p className="audio-source-hint">MP3, WAV, OGG, M4A or FLAC. The file is decoded and analysed locally — nothing is uploaded.</p>
+          <p className="audio-source-hint">MP3, WAV, OGG, M4A or FLAC — decoded locally.</p>
         </section>
 
         <section className={`audio-source-card audio-source-demo ${audio.mode === 'demo' ? 'is-active' : ''}`} data-source="demo">
@@ -359,10 +388,7 @@ export function AudioDialog() {
               <span className="audio-source-tag">No music handy?</span>
             </div>
           </div>
-          <p className="audio-source-desc">
-            A synthesized 112 BPM groove (kick, snare, hats, bass, pad and sparkle arpeggio) generated in your browser so you
-            can preview the reactivity instantly.
-          </p>
+          <p className="audio-source-desc">A synthesized 112 BPM groove generated in your browser.</p>
           <button
             className="btn btn-variations btn-sm"
             onClick={() => void audio.startDemo()}
@@ -372,16 +398,14 @@ export function AudioDialog() {
             {audio.busy === 'demo' ? <Loader2 size={13} className="spin" /> : <Sparkles size={13} />}
             {audio.mode === 'demo' ? 'Restart demo loop' : 'Play demo loop'}
           </button>
-          <p className="audio-source-hint">Plays audibly through your speakers while driving the artwork with its bass, mids and highs.</p>
         </section>
       </div>
 
       <p className="audio-privacy">
         <ShieldCheck size={13} />
         <span>
-          Privacy: all analysis happens locally in your browser with the Web Audio API. No audio is recorded, stored or sent
-          anywhere. Computer-audio capture only runs while sharing is active — stop it any time with <strong>Stop audio</strong>{' '}
-          or the browser's “Stop sharing” control.
+          Analysed locally in your browser — nothing is recorded or uploaded. End capture any time with{' '}
+          <strong>Stop audio</strong> or the browser&apos;s “Stop sharing” control.
         </span>
       </p>
     </Modal>

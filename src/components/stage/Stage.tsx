@@ -1,18 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  AlertTriangle,
-  Eye,
-  Maximize2,
-  Pause,
-  Play,
-  RotateCw,
-  Sparkles,
-  X,
-} from 'lucide-react'
+import { AlertTriangle, Pause, Play, RotateCw, Sparkles, X } from 'lucide-react'
 import { useAppStore, selectSelectedLayer } from '../../state/store'
 import { useAiStore } from '../../features/ai/aiStore'
 import { getPreset } from '../../effects/registry'
-import { formatTimeCode } from '../../utils/format'
 import { StageCanvas } from './StageCanvas'
 
 const ASPECT_RATIOS: Record<string, number | null> = {
@@ -25,13 +15,13 @@ const ASPECT_RATIOS: Record<string, number | null> = {
 function interactionHintFor(type: string | undefined): string {
   switch (type) {
     case 'particleField':
-      return 'Move pointer to pull the particles · Click to send a pulse'
+      return 'Move to pull the particles · Click to pulse'
     case 'wavePattern':
-      return 'Move pointer to bend the pattern · Click to ripple'
+      return 'Move to bend the pattern · Click to ripple'
     case 'organicPattern':
-      return 'Move pointer to excite the cells · Click to pulse'
+      return 'Move to excite the cells · Click to pulse'
     default:
-      return 'Move pointer to bend the light · Click to send a pulse'
+      return 'Move to bend the light · Click to pulse'
   }
 }
 
@@ -54,7 +44,6 @@ export function Stage() {
   const exitCompare = useAppStore((s) => s.exitCompare)
   const reloadRenderer = useAppStore((s) => s.reloadRenderer)
   const patchAnimation = useAppStore((s) => s.patchAnimation)
-  const setPlayhead = useAppStore((s) => s.setPlayhead)
   const setFullscreen = useAppStore((s) => s.setUI)
   const draft = useAiStore((s) => s.draft)
   const applyDraft = useAiStore((s) => s.applyDraft)
@@ -62,6 +51,20 @@ export function Stage() {
 
   const [fsIdle, setFsIdle] = useState(false)
   const idleTimer = useRef<number | null>(null)
+
+  const preset = selectedLayer ? getPreset(selectedLayer.presetId) : null
+  const showHint = !fullscreen && interactionEnabled && !compareRecipe && !!preset?.interactive
+  const [hintVisible, setHintVisible] = useState(false)
+
+  useEffect(() => {
+    if (!showHint) {
+      setHintVisible(false)
+      return
+    }
+    setHintVisible(true)
+    const timer = window.setTimeout(() => setHintVisible(false), 6000)
+    return () => window.clearTimeout(timer)
+  }, [showHint, selectedLayer?.id, selectedLayer?.presetId])
 
   useEffect(() => {
     const el = innerRef.current
@@ -116,20 +119,10 @@ export function Stage() {
     }
   }
 
-  const preset = selectedLayer ? getPreset(selectedLayer.presetId) : null
-  const showHint = !fullscreen && interactionEnabled && !compareRecipe && preset?.interactive
-  const elapsed = recipe.animation.normalizedTime * recipe.animation.durationSeconds
   const playing = recipe.animation.playing
-  const enabledLayers = recipe.layers.filter((l) => l.enabled).length
 
   return (
-    <main
-      className={`stage ${fullscreen ? 'is-fullscreen' : ''}`}
-      data-testid="stage"
-      onPointerMove={() => {
-        /* activity also tracked at window level in fullscreen */
-      }}
-    >
+    <main className={`stage ${fullscreen ? 'is-fullscreen' : ''}`} data-testid="stage">
       <div className="stage-inner" ref={innerRef}>
         <div
           className="canvas-frame"
@@ -167,20 +160,9 @@ export function Stage() {
         </div>
 
         {!fullscreen && !compareRecipe && !draft ? (
-          <>
-            <div className="stage-chip stage-title-chip">
-              <span className="stage-chip-kicker">Now showing</span>
-              <span className="stage-chip-title">{recipe.title}</span>
-              <span className="stage-chip-meta">
-                {enabledLayers} of {recipe.layers.length} layer{recipe.layers.length === 1 ? '' : 's'} ·{' '}
-                {recipe.canvas.aspectRatio === 'viewport' ? 'Viewport framing' : recipe.canvas.aspectRatio}
-              </span>
-            </div>
-            <div className="stage-chip stage-badge-chip">
-              <Eye size={13} />
-              <span>Live preview</span>
-            </div>
-          </>
+          <div className="stage-chip stage-title-chip">
+            <span className="stage-chip-title">{recipe.title}</span>
+          </div>
         ) : null}
 
         {compareRecipe && compareKind === 'manual' ? (
@@ -214,7 +196,7 @@ export function Stage() {
           </div>
         ) : null}
 
-        {showHint ? (
+        {showHint && hintVisible ? (
           <div className="interaction-hint" aria-hidden="true">
             <span className="hint-pulse" />
             {interactionHintFor(selectedLayer?.type)}
@@ -237,29 +219,9 @@ export function Stage() {
                 className="fs-play"
                 onClick={() => patchAnimation({ playing: !playing }, { markDirty: false })}
                 aria-label={playing ? 'Pause' : 'Play'}
+                title={playing ? 'Pause (Space)' : 'Play (Space)'}
               >
                 {playing ? <Pause size={16} /> : <Play size={16} />}
-              </button>
-              <input
-                className="scrubber"
-                type="range"
-                min={0}
-                max={1000}
-                step={1}
-                value={Math.round(recipe.animation.normalizedTime * 1000)}
-                onChange={(e) => setPlayhead(Number(e.target.value) / 1000)}
-                aria-label="Scrub animation time"
-                style={{ ['--fill' as string]: `${recipe.animation.normalizedTime * 100}%` }}
-              />
-              <span className="fs-time">
-                {formatTimeCode(elapsed)} / {formatTimeCode(recipe.animation.durationSeconds)}
-              </span>
-              <button
-                className="fs-btn"
-                onClick={() => setFullscreen({ fullscreen: false })}
-                aria-label="Exit fullscreen"
-              >
-                <Maximize2 size={15} />
               </button>
             </div>
           </>

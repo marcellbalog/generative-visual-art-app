@@ -248,51 +248,33 @@ test.describe('lumadisplay studio', () => {
     expect(errors, errors.join('\n')).toEqual([])
   })
 
-  test('timeline transport: pause, scrub, speed, duration, loop and restart', async ({ page }) => {
-    test.setTimeout(90_000)
+  test('animation transport keeps only play/pause and speed', async ({ page }) => {
+    test.setTimeout(120_000)
     await waitForStudio(page)
+    await setQuality(page, 'low')
 
-    const timeCode = page.getByTestId('time-code')
-    await expect(page.getByTestId('play-btn')).toHaveAttribute('data-playing', 'true')
-    const t1 = await timeCode.innerText()
-    await page.waitForTimeout(1600)
-    const t2 = await timeCode.innerText()
-    expect(t2).not.toBe(t1)
+    // Looping animations do not need a scrubber, clock, loop toggle, restart or duration picker.
+    await expect(page.getByTestId('scrubber')).toHaveCount(0)
+    await expect(page.getByTestId('time-code')).toHaveCount(0)
+    await expect(page.getByTestId('duration-select')).toHaveCount(0)
+    await expect(page.getByTestId('loop-btn')).toHaveCount(0)
+    await expect(page.getByTestId('restart-btn')).toHaveCount(0)
 
-    // Pause stops the clock.
-    await page.getByTestId('play-btn').click()
-    await expect(page.getByTestId('play-btn')).toHaveAttribute('data-playing', 'false')
-    await page.waitForTimeout(350)
-    const p1 = await timeCode.innerText()
-    await page.waitForTimeout(900)
-    expect(await timeCode.innerText()).toBe(p1)
+    const play = page.getByTestId('play-btn')
+    await expect(play).toHaveAttribute('data-playing', 'true')
 
-    // Scrub to the middle.
-    await page.getByTestId('scrubber').fill('500')
-    await expect(timeCode).toContainText('0:07.0')
-    await expect(timeCode).toContainText('0:14.0')
+    // Pause and resume stay available.
+    await play.click()
+    await expect(play).toHaveAttribute('data-playing', 'false')
+    await expect(play).toHaveAttribute('aria-label', 'Play animation')
 
-    // Duration control updates the total length.
-    await page.getByTestId('duration-select').selectOption('24')
-    await expect(timeCode).toContainText('0:12.0')
-    await expect(timeCode).toContainText('0:24.0')
-
-    // Speed affects how fast the playhead advances.
+    // Speed remains selectable, and playback can resume.
     await page.getByTestId('speed-select').selectOption('4')
-    await page.getByTestId('play-btn').click()
-    const s1 = await page.getByTestId('scrubber').inputValue()
-    await page.waitForTimeout(1500)
-    const s2 = await page.getByTestId('scrubber').inputValue()
-    // At 4× speed the playhead should advance clearly. (Headless rendering runs
-    // well below 60 FPS and the clock clamps large frame deltas, so allow a modest delta.)
-    expect(Number(s2) - Number(s1)).toBeGreaterThan(25)
-
-    // Loop toggle and restart.
-    await page.getByTestId('play-btn').click()
-    await page.getByTestId('loop-btn').click()
-    await expect(page.getByTestId('loop-btn')).toHaveAttribute('aria-pressed', 'false')
-    await page.getByTestId('restart-btn').click()
-    await expect(timeCode).toContainText('0:00.0')
+    await expect(page.getByTestId('speed-select')).toHaveValue('4')
+    await play.click()
+    await expect(play).toHaveAttribute('data-playing', 'true')
+    await page.getByTestId('speed-select').selectOption('1')
+    await expect(page.getByTestId('speed-select')).toHaveValue('1')
   })
 
   test('projects autosave across reloads, rename, duplicate, delete, export and import JSON', async ({ page }) => {
@@ -503,6 +485,50 @@ test.describe('lumadisplay studio', () => {
     await expect(page.getByTestId('stage-canvas')).toBeVisible()
   })
 
+  test('output window mirrors the artwork, edits and playback on a second screen', async ({ page }) => {
+    test.setTimeout(150_000)
+    const errors = collectErrors(page)
+    await waitForStudio(page)
+    await setQuality(page, 'low')
+
+    const [output] = await Promise.all([page.waitForEvent('popup'), page.getByTestId('output-btn').click()])
+    const outputErrors = collectErrors(output)
+    await output.waitForLoadState('domcontentloaded')
+
+    // The clean output window receives the studio state over BroadcastChannel.
+    await expect(output.getByTestId('output-root')).toBeVisible()
+    await expect(output.locator('.output-title')).toHaveText('Chromatic Current', { timeout: 20_000 })
+    await output.waitForFunction(() => {
+      const c = document.querySelector('.output-canvas') as HTMLCanvasElement | null
+      return !!c && c.width > 100 && c.height > 100
+    })
+    await expect(output.locator('.output-overlay')).toHaveCount(0)
+
+    // Studio edits (preset switch) are mirrored live.
+    await page.locator('[data-preset-id="liquidSilk"]').click()
+    await expect(output.locator('.output-title')).toHaveText('Liquid Silk', { timeout: 15_000 })
+
+    // Play/pause can be driven from the output window and stays in sync with the studio.
+    // (The output HUD fades when idle, so wake it with the pointer like a user would.)
+    const studioPlay = page.getByTestId('play-btn')
+    const outputPlay = output.getByTestId('output-play')
+    await expect(studioPlay).toHaveAttribute('data-playing', 'true')
+    await output.mouse.move(400, 300)
+    await expect(output.locator('.output-hud')).not.toHaveClass(/is-idle/)
+    await outputPlay.click()
+    await expect(studioPlay).toHaveAttribute('data-playing', 'false')
+    await expect(outputPlay).toHaveAttribute('aria-label', 'Play in studio')
+    await output.mouse.move(420, 300)
+    await expect(output.locator('.output-hud')).not.toHaveClass(/is-idle/)
+    await outputPlay.click()
+    await expect(studioPlay).toHaveAttribute('data-playing', 'true')
+    await expect(outputPlay).toHaveAttribute('aria-label', 'Pause in studio')
+
+    await output.close()
+    expect(outputErrors, outputErrors.join('\n')).toEqual([])
+    expect(errors, errors.join('\n')).toEqual([])
+  })
+
   test('music reactivity: the demo loop drives the paused artwork, the toggle disables it, Stop returns to static', async ({ page }) => {
     test.setTimeout(120_000)
     const errors = collectErrors(page)
@@ -567,6 +593,111 @@ test.describe('lumadisplay studio', () => {
     await page.waitForTimeout(500)
     const stop2 = await frameShot(page)
     expect(Buffer.compare(stop1, stop2), 'artwork should be static after stopping audio').toBe(0)
+    expect(errors, errors.join('\n')).toEqual([])
+  })
+
+  test('breathing zoom, colour cycle and music reaction styles drive the frame', async ({ page }) => {
+    test.setTimeout(150_000)
+    const errors = collectErrors(page)
+    await waitForStudio(page)
+    // Hide the animated CSS hint dot so element screenshots compare only artwork pixels.
+    await page.addStyleTag({ content: '.interaction-hint{display:none !important}' })
+    await setQuality(page, 'low')
+
+    // Start a preset from phase 0, let it run briefly, then pause on a fixed frame.
+    await page.locator('[data-preset-id="liquidSilk"]').click()
+    await expect(page.locator('.stage-chip-title')).toHaveText('Liquid Silk')
+    await page.waitForTimeout(220)
+    await page.getByTestId('play-btn').click()
+    await expect(page.getByTestId('play-btn')).toHaveAttribute('data-playing', 'false')
+    await page.mouse.move(4, 4)
+    await page.waitForTimeout(500)
+    const base = await frameShot(page)
+
+    // Colour cycle: rotates hues at the frozen playhead, and 0 restores the exact frame.
+    const colorInput = page.locator('[data-param-input="colorCycle"]')
+    await colorInput.fill('1')
+    await colorInput.press('Enter')
+    await expect(colorInput).toHaveValue('1')
+    await page.waitForTimeout(500)
+    const cycled = await frameShot(page)
+    expect(Buffer.compare(base, cycled), 'colour cycle should shift hues without advancing time').not.toBe(0)
+    await colorInput.fill('0')
+    await colorInput.press('Enter')
+    await page.waitForTimeout(500)
+    expect(Buffer.compare(base, await frameShot(page)), 'colour cycle 0 should restore the original colours').toBe(0)
+
+    // Breathing zoom: the loop starts in the rising part of the breath, so enabling it zooms in.
+    const breathInput = page.locator('[data-param-input="breathZoom"]')
+    const cycleInput = page.locator('[data-param-input="breathCycle"]')
+    await cycleInput.fill('3')
+    await cycleInput.press('Enter')
+    await expect(cycleInput).toHaveValue('3')
+    await breathInput.fill('0.4')
+    await breathInput.press('Enter')
+    await expect(breathInput).toHaveValue('0.4')
+    await page.waitForTimeout(500)
+    const breathed = await frameShot(page)
+    expect(Buffer.compare(base, breathed), 'breathing zoom should change framing at a fixed playhead').not.toBe(0)
+    await breathInput.fill('0')
+    await breathInput.press('Enter')
+    await page.waitForTimeout(500)
+    expect(Buffer.compare(base, await frameShot(page)), 'breathing zoom 0 should restore the base framing').toBe(0)
+
+    // The new settings are part of the project recipe and survive autosave + reload.
+    await cycleInput.fill('4')
+    await cycleInput.press('Enter')
+    await breathInput.fill('0.2')
+    await breathInput.press('Enter')
+    await page.waitForTimeout(1500)
+    await page.reload()
+    await page.waitForSelector('[data-testid="stage-canvas"]')
+    await setQuality(page, 'low')
+    await expect(page.locator('[data-param-input="breathZoom"]')).toHaveValue('0.2')
+    await expect(page.locator('[data-param-input="breathCycle"]')).toHaveValue('4')
+    await expect(page.locator('[data-param-input="colorCycle"]')).toHaveValue('0')
+
+    // Music reaction styles: three choices, zoom pulse selected by default, each explains itself.
+    await page.getByTestId('audio-btn').click()
+    await expect(page.getByTestId('audio-modal')).toBeVisible()
+    await expect(page.getByTestId('audio-style-zoom')).toHaveAttribute('aria-checked', 'true')
+    await page.getByTestId('audio-style-shape').click()
+    await expect(page.getByTestId('audio-style-shape')).toHaveAttribute('aria-checked', 'true')
+    await expect(page.getByTestId('audio-style-desc')).toContainText('ripples')
+    await page.getByTestId('audio-style-glow').click()
+    await expect(page.getByTestId('audio-style-desc')).toContainText('geometry stays still')
+    await page.getByTestId('audio-style-zoom').click()
+    await expect(page.getByTestId('audio-style-zoom')).toHaveAttribute('aria-checked', 'true')
+    await page.keyboard.press('Escape')
+
+    // Particle scenes react through the camera zoom pulse without shader errors.
+    await page.locator('[data-preset-id="particleConstellation"]').click()
+    await expect(page.locator('.stage-chip-title')).toHaveText('Particle Constellation')
+    await page.waitForTimeout(1300)
+    await page.getByTestId('play-btn').click()
+    await expect(page.getByTestId('play-btn')).toHaveAttribute('data-playing', 'false')
+    await page.mouse.move(4, 4)
+    await page.waitForTimeout(700)
+    const still = await frameShot(page)
+
+    await page.getByTestId('audio-btn').click()
+    await page.getByTestId('audio-start-demo').click()
+    await expect(page.getByTestId('audio-source-state')).toContainText('Built-in demo loop', { timeout: 15_000 })
+    await page.keyboard.press('Escape')
+    await page.mouse.move(4, 4)
+    await page.waitForTimeout(1200)
+    const pulsing = await frameShot(page)
+    expect(Buffer.compare(still, pulsing), 'particles should react to the demo loop in zoom pulse style').not.toBe(0)
+
+    await page.getByTestId('audio-btn').click()
+    await page.getByTestId('audio-stop-btn').click()
+    await page.keyboard.press('Escape')
+    await page.mouse.move(4, 4)
+    await page.waitForTimeout(1200)
+    const afterA = await frameShot(page)
+    await page.waitForTimeout(450)
+    const afterB = await frameShot(page)
+    expect(Buffer.compare(afterA, afterB), 'particles should settle to a still frame after stopping music').toBe(0)
     expect(errors, errors.join('\n')).toEqual([])
   })
 })

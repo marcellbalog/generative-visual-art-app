@@ -158,9 +158,9 @@ uniform float uVignette;
 uniform float uGrain;
 uniform float uPhase;
 uniform float uFrame;
-uniform float uAudioLevel;
-uniform float uAudioBass;
-uniform float uAudioHigh;
+uniform float uHueShift;
+uniform float uLift;
+uniform float uSatBoost;
 
 float hash21(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -168,12 +168,22 @@ float hash21(vec2 p) {
   return fract((p3.x + p3.y) * p3.z);
 }
 
+// Rotate the colour around the grey axis (Rodrigues): a hue shift that keeps
+// luminance and leaves greys untouched. Exact identity at whole turns.
+vec3 hueRotate(vec3 col, float turns) {
+  float a = turns * 6.28318530718;
+  float c = cos(a);
+  float s = sin(a);
+  vec3 axis = vec3(0.57735027);
+  return col * c + cross(axis, col) * s + axis * dot(axis, col) * (1.0 - c);
+}
+
 void main() {
   vec3 col = texture2D(tDiffuse, vUv).rgb;
   col = max(col * uIntensity, vec3(0.0));
 
-  // Music reactivity: subtle exposure lift on loudness and bass, saturation lift on highs.
-  col *= 1.0 + uAudioLevel * 0.07 + uAudioBass * 0.035;
+  // Music reactivity: exposure lift chosen by the active reaction style.
+  col *= uLift;
 
   // Soft highlight shoulder keeps additive layers and bloom from clipping harshly.
   vec3 over = max(col - 0.82, vec3(0.0));
@@ -182,9 +192,12 @@ void main() {
   // Contrast around a filmic pivot.
   col = (col - 0.36) * uContrast + 0.36;
 
-  // Saturation (highs add a touch of extra colour shimmer).
+  // Colour cycle: slow hue drift across the whole frame.
+  col = hueRotate(col, uHueShift);
+
+  // Saturation (music highs can add a touch of extra colour shimmer).
   float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
-  col = mix(vec3(l), col, uSaturation + uAudioHigh * 0.12);
+  col = mix(vec3(l), col, uSaturation + uSatBoost);
 
   // Vignette.
   vec2 q = (vUv - 0.5) * vec2(1.0, 0.94);

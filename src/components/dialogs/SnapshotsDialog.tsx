@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Camera, Check, Copy, GitCompare, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { Camera, Check, GitCompare, Pencil, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { Modal } from '../common/Modal'
 import { useAppStore } from '../../state/store'
 import { getPreset } from '../../effects/registry'
@@ -13,7 +13,6 @@ export function SnapshotsDialog() {
   const restoreSnapshot = useAppStore((s) => s.restoreSnapshot)
   const startCompare = useAppStore((s) => s.startCompare)
   const closeModal = useAppStore((s) => s.closeModal)
-  const pushToast = useAppStore((s) => s.pushToast)
 
   const [newName, setNewName] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -27,7 +26,7 @@ export function SnapshotsDialog() {
   return (
     <Modal
       title="Snapshots & compare"
-      subtitle="Capture named versions inside this project, compare them on the canvas, or restore them at any time."
+      subtitle="Capture versions of this project, compare them on the canvas, or restore them."
       icon={<Camera size={17} />}
       size="lg"
       onClose={closeModal}
@@ -54,10 +53,7 @@ export function SnapshotsDialog() {
         <div className="snapshot-empty">
           <Camera size={24} />
           <h3>No snapshots yet</h3>
-          <p>
-            Press <strong>Snapshot</strong> in the transport bar (or save one above) to capture the current layers, seed,
-            palette and playhead time. Snapshots live inside the project and survive reloads.
-          </p>
+          <p>Save one above or press Snapshot in the transport bar to capture the current recipe and playhead.</p>
         </div>
       ) : (
         <div className="snapshot-grid" data-testid="snapshot-list">
@@ -137,7 +133,6 @@ export function SnapshotsDialog() {
                       onClick={() => {
                         startCompare(snap.recipe, snap.name)
                         closeModal()
-                        pushToast(`Comparing with "${snap.name}" — use the bar above the canvas`, 'info')
                       }}
                       title="Preview this snapshot on the canvas without changing your project"
                       data-testid="snapshot-compare"
@@ -168,16 +163,6 @@ export function SnapshotsDialog() {
           })}
         </div>
       )}
-
-      <div className="snapshots-help">
-        <div>
-          <Copy size={13} /> <strong>Compare</strong> shows the snapshot on the canvas; your project is untouched until you press
-          Apply in the compare bar.
-        </div>
-        <div>
-          <RotateCcw size={13} /> <strong>Restore</strong> loads the full snapshot recipe as the current composition, with undo.
-        </div>
-      </div>
     </Modal>
   )
 }

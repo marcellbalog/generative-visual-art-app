@@ -14,6 +14,7 @@ import { VariationsDialog } from '../components/dialogs/VariationsDialog'
 import { SnapshotsDialog } from '../components/dialogs/SnapshotsDialog'
 import { SettingsDialog } from '../components/dialogs/SettingsDialog'
 import { AudioDialog } from '../components/dialogs/AudioDialog'
+import { useOutputSync } from '../features/output/useOutputSync'
 
 function Splash() {
   return (
@@ -32,6 +33,8 @@ export function App() {
   const fullscreen = useAppStore((s) => s.ui.fullscreen)
   const leftCollapsed = useAppStore((s) => s.ui.leftCollapsed)
   const rightCollapsed = useAppStore((s) => s.ui.rightCollapsed)
+
+  useOutputSync()
 
   useEffect(() => {
     void init()

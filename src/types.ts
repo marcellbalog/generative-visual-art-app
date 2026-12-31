@@ -11,6 +11,15 @@ export type AspectRatio = 'viewport' | '16:9' | '1:1' | '9:16'
 
 export type PreviewQuality = 'low' | 'balanced' | 'high'
 
+/**
+ * How live music drives the artwork.
+ * - `zoom`: beats punch the whole frame in (camera zoom) while per-preset shape
+ *   reactions stay gentle — clean on particles and fields alike.
+ * - `shape`: full per-preset geometry/ripple/flash reactions (the classic look).
+ * - `glow`: shape stays still; only bloom, brightness and colour respond.
+ */
+export type AudioReactionStyle = 'zoom' | 'shape' | 'glow'
+
 export type ParamValue = number | boolean | string | string[]
 
 export type ParamType = 'number' | 'boolean' | 'color' | 'select' | 'palette' | 'seed'
@@ -82,6 +91,12 @@ export interface RenderSettings {
   vignette: number
   grain: number
   zoom: number
+  /** Automatic zoom breath depth (0 disables it): extra zoom at the top of each breath, relative to `zoom`. */
+  breathZoom: number
+  /** Target length in seconds of one zoom-in → hold → zoom-out → hold breath (snapped to whole breaths per loop). */
+  breathCycle: number
+  /** Hue drift per loop in full turns (0 keeps colours fixed, 1 is one full trip around the colour wheel per loop). */
+  colorCycle: number
   warp: number
 }
 
@@ -166,6 +181,9 @@ export const DEFAULT_RENDER_SETTINGS: RenderSettings = {
   vignette: 0.28,
   grain: 0.035,
   zoom: 1.0,
+  breathZoom: 0,
+  breathCycle: 6,
+  colorCycle: 0,
   warp: 0.0,
 }
 

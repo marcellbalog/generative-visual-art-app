@@ -141,8 +141,10 @@ All screenshots are real renders captured from the running app in headless Chrom
 - **Quality** setting (`Low` / `Balanced` / `High`, top bar + Settings) that changes real GPU cost: preview render scale, DPR cap, bloom on/off, particle count, trail segments and vector-field integration steps.
 - Canvas **pointer interaction** (toggle in Settings): move to bend light / pull particles / swell cells, click to emit a pulse ring. **Recentre & reset interaction** in Settings. Interaction is intentionally subtle and never chaotic.
 - **Safe guides** (rule-of-thirds + centre) — never included in exports.
-- **Music reactivity** — the top-bar **Music** button opens a dialog that makes the artwork react to music playing on the computer (system/tab audio, an audio input such as Stereo Mix, a local audio file, or a built-in demo loop). See [Music reactivity](#music-reactivity-audio-reactive-mode).
-- **Fullscreen preview** (`F` or the top-bar button): hides all chrome, shows a minimal transport that fades away when idle; `Esc` exits.
+- **Automatic motion** (Composition panel, stored in the project recipe): **Breathing zoom** pushes the framing in, holds at the top, pulls back out and holds at the base; **Breath cycle** sets roughly how long one breath takes and is snapped to whole breaths per loop so the loop never jumps. **Colour cycle** slowly rotates every hue in the frame (turns per loop; 0 = fixed, 1 = one full trip around the colour wheel per loop). Both are deterministic functions of the loop phase, so they freeze when paused, appear in PNG stills at the playhead, play through in WebM loop recordings and mirror to the second-screen window. Defaults are 0 (off).
+- **Music reactivity** — the top-bar **Music** button opens a dialog that makes the artwork react to music playing on the computer (system/tab audio, an audio input such as Stereo Mix, a local audio file, or a built-in demo loop), with a choice of reaction style (zoom pulse, shape + light, or light pulse). See [Music reactivity](#music-reactivity-audio-reactive-mode).
+- **Fullscreen preview** (`F` or the top-bar button): hides all chrome, shows a minimal play/pause control that fades away when idle; `Esc` exits.
+- **Second-screen output window** (monitor button in the top bar): opens a clean, chrome-free display window (`?output=1`) that mirrors the current artwork live over `BroadcastChannel` — edits, play/pause, speed, compare/draft previews and music reactivity included. When a second display is attached (and the browser's Window Management permission is granted) it is placed there automatically. Double-click or `F` toggles fullscreen, `Space` toggles playback in the studio, `Esc` closes; the small HUD fades when idle.
 
 ### Presets (25 across 4 visual systems and 11 categories)
 
@@ -207,7 +209,7 @@ Every preset has its own parameter schema, seed, duration, default curated palet
   - Curated **palette selector** + 2–5 stop **colour ramp editor** (add/remove stops, native colour pickers, gradient preview).
   - **Per-parameter reset** + **Reset layer** + **Reset composition** + **Reset all**.
   - **Per-parameter lock** (padlock) for variation generation, including a seed lock.
-- **Composition controls** clearly separated from selected-layer controls: intensity, contrast, saturation, bloom, bloom threshold, bloom radius, vignette, film grain, zoom, global warp and backdrop colour.
+- **Composition controls** clearly separated from selected-layer controls: intensity, contrast, saturation, bloom, bloom threshold, bloom radius, vignette, film grain, zoom, breathing zoom, breath cycle, colour cycle, global warp and backdrop colour. Zoom (base, breathing and the music zoom pulse) is shared by the backdrop, field layers and particle layers alike.
 - **Composition stack (Layers tab)**:
   - Add layers from a grouped menu covering all approved presets (new layers default to Screen at 85% so they composite nicely).
   - Enable/disable, move up/down (reorder), duplicate, remove (last remaining layer is protected), double-click to rename.
@@ -223,14 +225,13 @@ Every preset has its own parameter schema, seed, duration, default curated palet
 - **Compare**: A/B preview any snapshot on the canvas without touching the project. The compare bar lets you *Apply this version* (with undo) or *Exit compare*. `Esc` exits compare.
 - **Revert**: the top-bar **Revert** button returns to the last saved/committed checkpoint. The checkpoint is set when a project is opened/created and whenever you press **Save** (`Ctrl/⌘+S` or the save-status pill). Autosave persists working changes continuously without moving the checkpoint.
 
-### Timeline & transport
+### Transport
 
-- Play/pause (`Space`), restart from 0, loop toggle, scrubber over the loop, elapsed/total time code.
+- Play/pause (`Space`).
 - Playback speed: `0.25×`, `0.5×`, `1×`, `2×`, `4×`.
-- Loop duration: `6s`, `8s`, `12s`, `16s`, `24s`, `30s`.
-- Scrubbing pauses playback while dragging and resumes afterwards.
+- Presets are loop animations, so there is no scrubber, clock, restart, loop toggle or duration picker. Each preset keeps its own built-in loop length (used by WebM recording and snapshot metadata).
 - All shader motion is periodic over the loop (using circular time offsets and integer cycles) so animated presets loop cleanly. PNG export freezes the current playhead frame exactly.
-- **Keyframes are intentionally not implemented in v1** (the brief allowed deferring them to v1.1); transport is complete.
+- **Keyframes are intentionally not implemented in v1**; transport is intentionally minimal.
 
 ### Projects & persistence
 
@@ -238,7 +239,7 @@ Every preset has its own parameter schema, seed, duration, default curated palet
 - A curated starter project is created on first launch and opens directly into the finished studio.
 - **Autosave** (debounced ~650 ms) with a visible status pill (`Saving…` / `Saved HH:MM` / errors surfaced).
 - New project, rename (inline project title), duplicate, open recent, delete with confirmation dialog. Deleting everything regenerates a starter project.
-- **Export project JSON** (portable `*.lumadisplay.json`) and **Import JSON** with validation and migration. Invalid files produce a clear inline error + toast and never crash or overwrite anything.
+- **Backup JSON** (portable `*.lumadisplay.json` project file — not an image; artwork export lives in the top-bar **Export** dialog) and **Import backup** with validation and migration. Invalid files produce a clear inline error + toast and never crash or overwrite anything.
 - **Renamed from LumaForge to lumadisplay:** exported files now use the `lumadisplay.project` wrapper and `*.lumadisplay.json` extension; older `*.lumaforge.json` files still import. The underlying IndexedDB database and localStorage preference keys keep their legacy identifiers so existing local projects, snapshots and UI preferences carry over untouched.
 - Schema validation rejects unknown presets, unknown parameter names, mismatched effect types, unsupported blend modes/blend values, bad palettes; clamps numeric ranges; migrates legacy v0 documents (missing schemaVersion/render/canvas/snapshots); skips corrupt snapshots instead of discarding a project.
 
@@ -264,11 +265,15 @@ Play music on your computer and the artwork moves with it. Click **Music** in th
 
 **What reacts**
 
-- Master **Music reactive mode** switch and **Reactivity intensity** (0.2×–2×) live in the dialog. While a source is connected and reactivity is on, the artwork keeps reacting even if the transport is paused. The top-bar button shows a pulsing live dot while active.
+- Master **Music reactive mode** switch, **Reactivity intensity** (0.2×–2×) and a **Reaction style** picker live in the dialog. While a source is connected and reactivity is on, the artwork keeps reacting even if the transport is paused. The top-bar button shows a pulsing live dot while active.
 - Real-time analysis: five bands (bass 20–140 Hz, low 140–400 Hz, mid 400 Hz–2 kHz, high 2–8 kHz, air 8–16 kHz) with adaptive automatic gain, an overall loudness envelope, spectral flux and bass-onset beat detection. The dialog shows live meters for all of it, plus a beat indicator.
-- Global reactions: bass zoom pump, high-frequency shimmer, exposure lift, extra saturation on highs, beat flashes and bloom swelling.
-- Per-preset reactions: **Chromatic Current** pushes its streamlines and flashes hot cores/ripples; **Liquid Silk** ripples its height field and sparkles its gloss; **Nebula Bloom** swells its core and sends shockwaves through clouds/stars; **Aurora Veil** bends and brightens curtains with beat lighting on the hem; **Tidal Interference** frequency-modulates its waves and emits beat rings; **Kaleido Bloom** breathes its petals, flashes its jewel and sparkles beads; **Topographic Reverie** ripples contours and beat-lights peaks; **Organic Cells** pulse membranes/nuclei with tissue excitation waves; **Particle Constellation** pushes its orbits outward on bass, adds turbulence on highs, sizes heads with beats and brightens trails.
-- **PNG export** freezes the current audio state into the still when music reactivity is live (set at export time); thumbnails, variations and snapshots stay deterministic with no audio. **WebM loop recording** does not capture audio reactivity.
+- **Reaction styles** (stored in browser preferences and mirrored to the second-screen window):
+  - **Zoom pulse** (default) — beats punch the whole frame in through a shared framing zoom (beat + bass + loudness terms, capped for stability), while each preset's own shape reaction runs at 30 % so particles and layered scenes stay clean instead of wobbling apart. Works identically for field layers, **Particle Constellation**, **Stellar Maelstrom**, **Snowfall** and their haze backdrops.
+  - **Shape + light** — the classic look: full per-preset geometry, ripple, sparkle and flash reactions plus the bloom/exposure response. Strongest on fields, busiest on particles.
+  - **Light pulse** — framing and geometry stay still; only bloom, exposure and saturation swell with the music (15 % layer response for a little twinkle).
+- Style-independent polish: bloom strength swells on beats, bass and loudness (capped so it never washes out), exposure lifts with loudness/bass and the highs add a touch of saturation.
+- Per-preset shape reactions (full strength in Shape + light, gently present in Zoom pulse): **Chromatic Current** pushes its streamlines and flashes hot cores/ripples; **Liquid Silk** ripples its height field and sparkles its gloss; **Nebula Bloom** swells its core and sends shockwaves through clouds/stars; **Aurora Veil** bends and brightens curtains with beat lighting on the hem; **Tidal Interference** frequency-modulates its waves and emits beat rings; **Kaleido Bloom** breathes its petals, flashes its jewel and sparkles beads; **Topographic Reverie** ripples contours and beat-lights peaks; **Organic Cells** pulse membranes/nuclei with tissue excitation waves; **Particle Constellation** pushes its orbits outward on bass, adds turbulence on highs, sizes heads with beats and brightens trails; **Stellar Maelstrom** and **Snowfall** pulse their 3D flow, glints and beat rings.
+- **PNG export** freezes the current audio state (and the active reaction style) into the still when music reactivity is live (set at export time); thumbnails, variations and snapshots stay deterministic with no audio. **WebM loop recording** does not capture audio reactivity.
 
 **Browser / OS notes:** system-audio capture depends on the browser picker and OS (Chrome/Edge on Windows is the most capable; tab audio works broadly). The Audio input and Audio file sources work wherever Web Audio does. Microphones pick up room sound — use a lower intensity. Clicking **Stop audio** (or the browser's "Stop sharing" control) ends capture immediately.
 
@@ -369,12 +374,13 @@ Browser (React) --/api/ai/*--> Local Node bridge (127.0.0.1:8787)
 ```
 src/
   app/App.tsx                  App shell, modals, global shortcuts
+  app/OutputApp.tsx            Clean second-screen output window (?output=1)
   components/
     layout/                    TopBar, LeftPanel
     library/                   PresetLibrary, ProjectList
     stage/                     Stage (overlays, fullscreen, bars), StageCanvas (renderer owner)
     inspector/                 Inspector, ControlsPanel, LayersPanel, AIPanel, ParamControl
-    timeline/Transport.tsx     Playback, scrubber, speed, loop, Randomize/Variations/Snapshot
+    timeline/Transport.tsx     Play/pause, speed, Randomize/Variations/Snapshot
     dialogs/                   ExportDialog, VariationsDialog, SnapshotsDialog, SettingsDialog, AudioDialog
     common/                    Modal, Toasts, Logo
   effects/
@@ -385,15 +391,17 @@ src/
     glsl/                      common utilities + one shader per preset + particle shaders
   graphics/
     renderer/ArtRenderer.ts    WebGL renderer: layer runtimes, compositor, bloom, grade, clock, pointer/pulse, playback, export stills, cleanup
+    renderer/motion.ts         Pure loop-phase motion: breathing zoom envelope + colour-cycle hue turns
     renderer/particleGeometry.ts  Deterministic instanced particle attributes
-    renderer/shaders.ts        Backdrop, composite, field template, final pass
+    renderer/shaders.ts        Backdrop, composite, field template, final pass (hue rotation, lift, saturation)
     renderer/bridge.ts         UI ↔ active renderer bridge (reset interaction)
     export/offscreen.ts        Shared offscreen renderer: thumbnails, stills, PNG, WebM recording
   features/
-    audio/                     Music reactivity: audioBus, pure DSP (bands/AGC/beat/demo loop), Web Audio engine, audio store
+    audio/                     Music reactivity: audioBus, pure DSP (bands/AGC/beat/demo loop), Web Audio engine, audio store, reaction styles (reaction.ts)
     variations/engine.ts       Constrained randomization + local variation strategies
     ai/                        AI store, API client, catalog builder, recipe builder/validator
     presets/thumbnails.ts      Real-render preset thumbnails (memory + sessionStorage cache)
+    output/                    Second-screen sync: BroadcastChannel protocol, output-window launcher, studio sync hook
   schemas/recipe.ts            Zod + semantic validation, clamping, sanitization, migration, file parse/export
   state/store.ts               Zustand store: project, recipe history, layers, snapshots, variations, UI, autosave
   storage/db.ts                Dexie IndexedDB repository
@@ -447,7 +455,7 @@ The e2e runners are self-contained: they start the required dev stack (and fake 
 
 ### Playwright e2e coverage
 
-- **`e2e/studio.spec.ts` (9 tests, normal mode)** — first launch; all 25 presets render (and every one of their thumbnails is generated) and are pairwise visually distinct with zero console/page errors; live controls + numeric entry + reset + locks + Randomize + undo/redo + Variations apply; layer add/blend/opacity/toggle/reorder/duplicate/remove; transport pause/scrub/speed/duration/loop/restart; project rename/edit autosave across reload, export JSON, duplicate, delete with confirmation, auto-regenerate, import, invalid import error, Revert checkpoint; PNG export dimensions verified from PNG headers at 1× (1440×1440) and 2× (2880×1620); quality affects canvas buffer size; settings toggles, guides, pointer pulse changes pixels, panel collapse, fullscreen enter/exit; AI offline states are honest and non-blocking; music reactivity (paused artwork driven by the built-in demo loop, live meters, reactivity toggle off → static, on → reactive, Stop → static, zero console errors).
+- **`e2e/studio.spec.ts` (11 tests, normal mode)** — first launch; all 25 presets render (and every one of their thumbnails is generated) and are pairwise visually distinct with zero console/page errors; live controls + numeric entry + reset + locks + Randomize + undo/redo + Variations apply; layer add/blend/opacity/toggle/reorder/duplicate/remove; minimal transport (play/pause animates and freezes the canvas, speed selectable, no scrubber/clock/loop/restart/duration); project rename/edit autosave across reload, backup JSON export, duplicate, delete with confirmation, auto-regenerate, import, invalid import error, Revert checkpoint; PNG export dimensions verified from PNG headers at 1× (1440×1440) and 2× (2880×1620); quality affects canvas buffer size; settings toggles, guides, pointer pulse changes pixels, panel collapse, fullscreen enter/exit; AI offline states are honest and non-blocking; second-screen output window mirrors preset switches and play/pause both ways with zero console errors; music reactivity (paused artwork driven by the built-in demo loop, live meters, reactivity toggle off → static, on → reactive, Stop → static, zero console errors); motion & reaction styles (colour cycle shifts a frozen frame and 0 restores it, breathing zoom changes framing at the start of the loop and 0 restores it, both persist across reload, the Music dialog offers the three reaction styles with zoom pulse as default, and paused Particle Constellation reacts to the demo loop in zoom pulse style then settles to static after Stop, zero console errors).
 - **`e2e/ai-mock.spec.ts` (4 tests, mock bridge)** — create draft preview/discard/regenerate/apply/undo; modify keeps locked values and only edits selected layer; four variation previews + apply, explain and directions replies; snapshot create/rename/compare/exit/apply/restore/persist across reload.
 - **`e2e/opencode-real-provider.spec.ts` (2 tests, manual server SDK code + fake protocol server, flaky-first-reply enabled)** — discovery, password-required state, wrong password rejection, correct password, model inventory, JSON repair retry, create → preview → apply → undo with validated layers, modify selected layer, plain-text explain.
 - **`e2e/opencode-service.spec.ts` (1 test, simple app-service path + fake OpenCode desktop service, Basic auth + flaky first JSON reply)** — zero-config service discovery and version/default-model status, "no URL/password needed" note, provider-grouped model picker with free/API-credit tags and deprecated/disabled filtering, effort/variant picker, variant sent in the stateless one-shot request, repair retry, create → preview → apply → undo, targeted modify → apply, plain-text explain, zero console errors.

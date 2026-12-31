@@ -29,11 +29,11 @@ const MODES: { mode: AiMode; label: string; short: string }[] = [
 ]
 
 const MODE_PLACEHOLDERS: Record<AiMode, string> = {
-  create: 'Slow aurora-like ribbons, mostly teal and violet, with a quiet dark centre…',
-  modify: 'Make the motion slower and more delicate, but keep the current palette…',
-  variation: 'Four more organic directions with different symmetry and density…',
-  explain: 'Which layers create the glow, and how does the flow field work?',
-  directions: 'Suggest three directions that feel more cinematic without making it brighter.',
+  create: 'Describe the artwork you want…',
+  modify: 'Describe the change you want…',
+  variation: 'Optional direction for the variations…',
+  explain: 'Optional question about this composition…',
+  directions: 'Optional direction or mood…',
 }
 
 const MODE_EXAMPLES: Record<AiMode, string> = {
@@ -142,10 +142,9 @@ function ConnectionCard() {
 
       {!ai.bridgeReachable && ai.bridgeError ? (
         <div className="ai-inline-help">
-          <p>The AI bridge is a small local Node process that talks to OpenCode so browser code never sees credentials.</p>
-          <pre className="code-block">npm run dev</pre>
-          <p className="muted">
-            or start only the bridge with <code>npm run dev:server</code>. The rest of the studio works without it.
+          <p>
+            The local AI bridge isn&apos;t running. Start it with <code>npm run dev:server</code> (or{' '}
+            <code>npm run dev</code>). Everything else works without it.
           </p>
         </div>
       ) : null}
@@ -155,21 +154,16 @@ function ConnectionCard() {
           <p className="ai-help-title">Connect OpenCode</p>
           <ol className="ai-steps">
             <li>
-              <strong>Recommended:</strong> open the <strong>OpenCode app</strong> on this computer and sign in. lumadisplay
-              discovers its local service automatically and borrows your models and account.
+              <strong>Recommended:</strong> open the <strong>OpenCode app</strong> and sign in — lumadisplay discovers it
+              automatically.
             </li>
             <li>
               Press <strong>Test connection</strong> (or the refresh icon above).
             </li>
             <li>
-              Manual alternative: run <code>opencode serve</code> in a terminal and, if it uses a password, enter its URL
-              and password under <em>Connection &amp; model</em>.
+              Or run <code>opencode serve</code> and enter its URL below.
             </li>
           </ol>
-          <p className="muted">
-            All presets, editing, variations, layers, saves and exports work without AI. Nothing is sent anywhere until
-            you press Generate.
-          </p>
         </div>
       ) : null}
 
@@ -191,8 +185,8 @@ function ConnectionCard() {
             <div className="ai-service-note" data-testid="ai-service-note">
               <Check size={13} />
               <span>
-                Using the OpenCode app&apos;s local service — no URL or password needed. Requests are one-shot generations
-                (no sessions, no tools, no chat history).
+                Using the OpenCode app&apos;s local service — no URL or password needed. One-shot generations: no sessions,
+                no tools, no chat history.
               </span>
             </div>
           ) : null}
@@ -270,20 +264,20 @@ function ConnectionCard() {
           {connected && !isMock ? (
             <p className="field-hint">
               {isService
-                ? 'Models come from your OpenCode app, grouped by provider. If a model fails with a billing or usage message, pick one from “OpenCode Go (subscription)”.'
-                : 'Model inventory comes from the connected OpenCode server.'}
+                ? 'Models come from your OpenCode app. On a billing error, pick a model from “OpenCode Go (subscription)”.'
+                : 'Models reported by the connected OpenCode server.'}
             </p>
           ) : null}
 
           <div className="ai-connection-divider" />
 
           <label className="field-label" htmlFor="ai-server-url">
-            Manual server URL <span className="muted">{isService ? '(optional — not needed while the OpenCode app is connected)' : '(optional)'}</span>
+            Manual server URL <span className="muted">(optional)</span>
           </label>
           <input
             id="ai-server-url"
             className="text-input"
-            placeholder="e.g. http://127.0.0.1:4096 — leave blank to auto-discover"
+            placeholder="http://127.0.0.1:4096 — leave blank to auto-discover"
             value={ai.serverUrlInput}
             onChange={(e) => ai.setField({ serverUrlInput: e.target.value })}
             disabled={isMock}
@@ -291,7 +285,7 @@ function ConnectionCard() {
             data-testid="ai-server-url"
           />
           <label className="field-label" htmlFor="ai-server-password">
-            Server password {s?.hasPassword ? <span className="pill-ok">saved in bridge</span> : <span className="muted">(only for password-protected servers)</span>}
+            Server password {s?.hasPassword ? <span className="pill-ok">saved in bridge</span> : <span className="muted">(password-protected servers only)</span>}
           </label>
           <input
             id="ai-server-password"
@@ -305,8 +299,8 @@ function ConnectionCard() {
             data-testid="ai-server-password"
           />
           <p className="field-hint">
-            The URL and password apply to a manually started <code>opencode serve</code> instance and are held only in the
-            local bridge&apos;s memory. They are never stored in projects, browser storage, or returned to the browser.
+            Only for a manually started <code>opencode serve</code>. Held in the local bridge&apos;s memory and never
+            returned to the browser.
           </p>
           <div className="ai-connection-actions">
             <button
@@ -436,7 +430,6 @@ function DraftCard() {
           <X size={13} /> Discard
         </button>
       </div>
-      <p className="ai-draft-foot">Previewing on the canvas. Nothing changes in your project until you press Apply.</p>
     </section>
   )
 }
@@ -589,16 +582,15 @@ export function AIPanel() {
       {!connected && ai.bridgeReachable && ai.status && ai.status.mode !== 'mock' ? (
         <div className="ai-offline-note">
           <CloudOff size={14} />
-          <span>AI is offline. The studio remains fully usable — presets, editing, layers, saves and exports need no connection.</span>
+          <span>AI is offline — presets, editing, layers, saves and exports all work without it.</span>
         </div>
       ) : null}
 
       <p className="ai-privacy">
         <ShieldCheck size={13} />
         <span>
-          Privacy: when you press Generate, your prompt and the relevant recipe context (layer settings, no files or
-          personal data) are sent through the local bridge to your OpenCode app/service (or the OpenCode provider you
-          configured). Nothing is sent otherwise. API keys and server passwords never reach the browser.
+          Privacy: only when you press Generate, your prompt and recipe settings go through the local bridge to your
+          OpenCode provider. API keys and server passwords never reach the browser.
         </span>
       </p>
     </div>

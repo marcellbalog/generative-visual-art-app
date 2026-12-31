@@ -7,7 +7,6 @@ import {
   Eye,
   EyeOff,
   Hexagon,
-  Layers,
   Plus,
   Sparkles,
   Trash2,
@@ -102,7 +101,7 @@ export function LayersPanel() {
         <div>
           <div className="layers-title">Composition stack</div>
           <div className="layers-sub">
-            {layers.length} of {MAX_LAYERS} layers · top renders last
+            {layers.length} of {MAX_LAYERS} layers
           </div>
         </div>
         <div className="add-layer-wrap">
@@ -184,7 +183,8 @@ export function LayersPanel() {
                     </span>
                   )}
                   <span className="layer-sub">
-                    {preset?.name ?? layer.presetId} · {BLEND_MODE_LABELS[layer.blendMode]} {Math.round(layer.opacity * 100)}%
+                    {preset?.name ?? layer.presetId}
+                    {selected ? '' : ` · ${BLEND_MODE_LABELS[layer.blendMode]} ${Math.round(layer.opacity * 100)}%`}
                   </span>
                 </div>
                 <div className="layer-tools" onClick={(e) => e.stopPropagation()}>
@@ -260,11 +260,13 @@ export function LayersPanel() {
                     </select>
                   </div>
                   <div className="layer-detail-row layer-detail-actions">
-                    <span className="layer-lock-note">
-                      {layer.lockedParams.length > 0
-                        ? `${layer.lockedParams.length} locked control${layer.lockedParams.length === 1 ? '' : 's'}`
-                        : 'No locked controls'}
-                    </span>
+                    {layer.lockedParams.length > 0 ? (
+                      <span className="layer-lock-note">
+                        {layer.lockedParams.length} locked control{layer.lockedParams.length === 1 ? '' : 's'}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
                     <button
                       className="text-btn accent"
                       onClick={() => setUI({ inspectorTab: 'controls' })}
@@ -278,14 +280,6 @@ export function LayersPanel() {
             </div>
           )
         })}
-      </div>
-
-      <div className="layers-footer">
-        <Layers size={13} />
-        <p>
-          Layers composite from bottom to top. A Screen or Add overlay lets lower layers glow through; Normal at 100%
-          replaces what is beneath it. Blend modes work for every combination of layers.
-        </p>
       </div>
     </div>
   )

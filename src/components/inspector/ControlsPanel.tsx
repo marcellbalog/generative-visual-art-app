@@ -81,7 +81,6 @@ function CompositionSection() {
       </div>
       {open ? (
         <div className="section-body">
-          <p className="section-note">Output, light and framing applied to the whole stack.</p>
           {RENDER_CONTROLS.filter((c) => c.key !== 'backgroundColor').map((c) => {
             const value = render[c.key as keyof typeof render] as number
             const desc: ParamDescriptor = {
@@ -189,7 +188,7 @@ export function ControlsPanel() {
         <div className="layer-editor-head">
           <div className="layer-editor-titles">
             <span className="eyebrow">
-              {family?.shortLabel ?? 'Layer'} · {preset.system}
+              {preset.category} · {family?.label ?? 'Layer'}
             </span>
             <h3 className="layer-editor-name" title={layer.name}>
               {layer.name}
@@ -210,7 +209,6 @@ export function ControlsPanel() {
             <div className="param-top">
               <label className="param-label" title="Deterministic random seed. The same seed always reproduces this layer's procedural structure.">
                 <span className="param-label-text">Layer seed</span>
-                <span className="help-dot" aria-hidden="true">?</span>
               </label>
               <div className="seed-input-wrap">
                 <SeedInput value={layer.seed} label="Layer seed" onCommit={(n) => setSeed(layer.id, n)} />
@@ -265,9 +263,11 @@ export function ControlsPanel() {
         ))}
 
         <div className="controls-footer">
-          <span className="lock-summary">
-            {lockedCount > 0 ? `${lockedCount} control${lockedCount === 1 ? '' : 's'} locked` : 'Nothing locked — Randomize varies every control'}
-          </span>
+          {lockedCount > 0 ? (
+            <span className="lock-summary">
+              {lockedCount} control{lockedCount === 1 ? '' : 's'} locked
+            </span>
+          ) : null}
           <button className="text-btn" onClick={resetAll} title="Reset composition output and this layer to defaults">
             Reset all
           </button>

@@ -58,7 +58,6 @@ function PresetCard({ preset, active }: { preset: PresetDefinition; active: bool
         <div className="preset-name-row">
           <span className="preset-name">{preset.name}</span>
         </div>
-        <p className="preset-desc">{preset.description}</p>
       </div>
     </div>
   )
@@ -171,10 +170,6 @@ export function PresetLibrary() {
           </>
         )}
       </div>
-
-      <p className="library-note">
-        Choosing a preset loads its full recipe, seed and layers into this project. Undo is always available.
-      </p>
     </div>
   )
 }

@@ -62,7 +62,6 @@ export function NumberField({ desc, value, onCommit, showLabel = true }: NumberP
         {showLabel ? (
           <label className="param-label" title={desc.description} htmlFor={`param-${desc.key}-num`}>
             <span className="param-label-text">{desc.label}</span>
-            {desc.description ? <span className="help-dot" aria-hidden="true">?</span> : null}
           </label>
         ) : (
           <span />
@@ -208,7 +207,6 @@ export function ParamControl({ layer, desc }: ParamControlProps) {
         <div className="param-top">
           <label className="param-label" title={desc.description}>
             <span className="param-label-text">{desc.label}</span>
-            {desc.description ? <span className="help-dot" aria-hidden="true">?</span> : null}
           </label>
           <select
             className="select-input param-select"
@@ -234,7 +232,6 @@ export function ParamControl({ layer, desc }: ParamControlProps) {
         <div className="param-top param-top-toggle">
           <span className="param-label" title={desc.description}>
             <span className="param-label-text">{desc.label}</span>
-            {desc.description ? <span className="help-dot" aria-hidden="true">?</span> : null}
           </span>
           <button
             type="button"
@@ -257,7 +254,7 @@ export function ParamControl({ layer, desc }: ParamControlProps) {
           <div className="param-top">
             <span className="param-label" title={desc.description}>
               <span className="param-label-text">{desc.label}</span>
-              {desc.description ? <span className="help-dot" aria-hidden="true">?</span> : null}
+
             </span>
             <span className="param-hint">{stops.length} stops</span>
           </div>
@@ -272,7 +269,6 @@ export function ParamControl({ layer, desc }: ParamControlProps) {
         <div className="param-top">
           <label className="param-label" title={desc.description}>
             <span className="param-label-text">{desc.label}</span>
-            {desc.description ? <span className="help-dot" aria-hidden="true">?</span> : null}
           </label>
           <div className="color-field">
             <label className="swatch swatch-sm" style={{ background: hex }}>

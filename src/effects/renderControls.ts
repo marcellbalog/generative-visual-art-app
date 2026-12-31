@@ -102,7 +102,42 @@ export const RENDER_CONTROLS: RenderControlDescriptor[] = [
     max: 1.8,
     step: 0.01,
     defaultValue: DEFAULT_RENDER_SETTINGS.zoom,
-    description: 'Framing zoom applied to every layer.',
+    description: 'Base framing zoom applied to every layer.',
+  },
+  {
+    key: 'breathZoom',
+    label: 'Breathing zoom',
+    type: 'number',
+    min: 0,
+    max: 0.5,
+    step: 0.01,
+    defaultValue: DEFAULT_RENDER_SETTINGS.breathZoom,
+    description:
+      'Automatically pushes in, holds, pulls back out and holds again. The value is how much extra zoom the top of each breath adds (0 turns it off).',
+  },
+  {
+    key: 'breathCycle',
+    label: 'Breath cycle',
+    type: 'number',
+    min: 2,
+    max: 30,
+    step: 0.5,
+    defaultValue: DEFAULT_RENDER_SETTINGS.breathCycle,
+    unit: 's',
+    description:
+      'Roughly how long one breath takes (zoom in → hold → zoom out → hold). Snapped to whole breaths per loop so the motion stays seamless.',
+  },
+  {
+    key: 'colorCycle',
+    label: 'Colour cycle',
+    type: 'number',
+    min: 0,
+    max: 1,
+    step: 0.05,
+    defaultValue: DEFAULT_RENDER_SETTINGS.colorCycle,
+    unit: 'turns',
+    description:
+      'Slowly rotates every hue in the frame over time. 1 makes one full trip around the colour wheel per loop; 0 keeps colours fixed.',
   },
   {
     key: 'warp',

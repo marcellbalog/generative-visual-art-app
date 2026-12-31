@@ -9,6 +9,7 @@ import {
   HardDrive,
   Loader2,
   Maximize2,
+  MonitorUp,
   Redo2,
   RotateCcw,
   Save,
@@ -19,6 +20,7 @@ import { useAppStore } from '../../state/store'
 import { clockTime } from '../../utils/format'
 import { Logo } from '../common/Logo'
 import { useAudioStore } from '../../features/audio/audioStore'
+import { openOutputWindow } from '../../features/output/outputWindow'
 
 export function TopBar() {
   const project = useAppStore((s) => s.project)
@@ -42,6 +44,13 @@ export function TopBar() {
   const setQuality = useAppStore((s) => s.setQuality)
   const openModal = useAppStore((s) => s.openModal)
   const setUI = useAppStore((s) => s.setUI)
+  const pushToast = useAppStore((s) => s.pushToast)
+
+  const handleOpenOutput = () => {
+    if (!openOutputWindow()) {
+      pushToast('Pop-up blocked — allow pop-ups for this page to open the output window.', 'warning')
+    }
+  }
 
   const [draftName, setDraftName] = useState(projectName)
   const focusedRef = useRef(false)
@@ -106,7 +115,6 @@ export function TopBar() {
             maxLength={80}
             data-testid="project-name"
           />
-          <span className="project-sub">Autosaved project</span>
         </div>
         <button
           className={`save-pill tone-${saveTone}`}
@@ -202,6 +210,15 @@ export function TopBar() {
           data-testid="settings-btn"
         >
           <Settings size={17} />
+        </button>
+        <button
+          className="icon-btn"
+          onClick={handleOpenOutput}
+          title="Open output window for a second screen"
+          aria-label="Open output window for a second screen"
+          data-testid="output-btn"
+        >
+          <MonitorUp size={17} />
         </button>
         <button
           className="icon-btn"

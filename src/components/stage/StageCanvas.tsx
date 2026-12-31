@@ -13,6 +13,7 @@ function toRendererInput(s: StoreSnapshot) {
     interactionEnabled: s.ui.interactionEnabled,
     audioReact: s.ui.audioReact,
     audioIntensity: s.ui.audioIntensity,
+    audioStyle: s.ui.audioStyle,
   }
 }
 

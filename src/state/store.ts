@@ -7,6 +7,7 @@ import {
   type AnimationSettings,
   type ArtProject,
   type ArtSnapshot,
+  type AudioReactionStyle,
   type BlendMode,
   type EffectLayer,
   type EffectRecipe,
@@ -40,6 +41,7 @@ import {
   randomizeRecipe,
 } from '../features/variations/engine'
 import { renderThumbnail } from '../graphics/export/offscreen'
+import { DEFAULT_AUDIO_STYLE, isAudioReactionStyle } from '../features/audio/reaction'
 
 export type InspectorTab = 'controls' | 'layers' | 'ai'
 export type LeftTab = 'presets' | 'projects'
@@ -67,13 +69,22 @@ interface UIPrefs {
   favorites: string[]
   audioReact: boolean
   audioIntensity: number
+  audioStyle: AudioReactionStyle
 }
 
 // Legacy key retained so existing local UI preferences survive the rename.
 const PREFS_KEY = 'lumaforge.prefs.v1'
 
 function loadPrefs(): UIPrefs {
-  const defaults: UIPrefs = { quality: 'balanced', interactionEnabled: true, guides: false, favorites: [], audioReact: false, audioIntensity: 1 }
+  const defaults: UIPrefs = {
+    quality: 'balanced',
+    interactionEnabled: true,
+    guides: false,
+    favorites: [],
+    audioReact: false,
+    audioIntensity: 1,
+    audioStyle: DEFAULT_AUDIO_STYLE,
+  }
   try {
     const raw = localStorage.getItem(PREFS_KEY)
     if (!raw) return defaults
@@ -90,6 +101,7 @@ function loadPrefs(): UIPrefs {
         typeof parsed.audioIntensity === 'number' && Number.isFinite(parsed.audioIntensity)
           ? clamp(parsed.audioIntensity, 0.2, 2)
           : 1,
+      audioStyle: isAudioReactionStyle(parsed.audioStyle) ? parsed.audioStyle : DEFAULT_AUDIO_STYLE,
     }
   } catch {
     return defaults
@@ -137,6 +149,7 @@ export interface AppState {
     guides: boolean
     audioReact: boolean
     audioIntensity: number
+    audioStyle: AudioReactionStyle
     selectedLayerId: string | null
     modal: ModalKind
     compareRecipe: EffectRecipe | null
@@ -223,6 +236,7 @@ export interface AppState {
   setInteractionEnabled: (enabled: boolean) => void
   setAudioReact: (enabled: boolean) => void
   setAudioIntensity: (value: number) => void
+  setAudioStyle: (style: AudioReactionStyle) => void
   toggleGuides: () => void
   toggleFavorite: (presetId: string) => void
   reloadRenderer: () => void
@@ -243,6 +257,7 @@ export const useAppStore = create<AppState>()((set, get) => {
       favorites: ui.favorites,
       audioReact: ui.audioReact,
       audioIntensity: ui.audioIntensity,
+      audioStyle: ui.audioStyle,
     })
   }
 
@@ -398,6 +413,7 @@ export const useAppStore = create<AppState>()((set, get) => {
       guides: false,
       audioReact: false,
       audioIntensity: 1,
+      audioStyle: DEFAULT_AUDIO_STYLE,
       selectedLayerId: null,
       modal: null,
       compareRecipe: null,
@@ -449,6 +465,7 @@ export const useAppStore = create<AppState>()((set, get) => {
           guides: prefs.guides,
           audioReact: prefs.audioReact,
           audioIntensity: prefs.audioIntensity,
+          audioStyle: prefs.audioStyle,
           favorites: prefs.favorites,
         },
       }))
@@ -1270,6 +1287,12 @@ export const useAppStore = create<AppState>()((set, get) => {
     setAudioIntensity: (value) => {
       const v = clamp(Number.isFinite(value) ? value : 1, 0.2, 2)
       set((s) => ({ ui: { ...s.ui, audioIntensity: v } }))
+      persistPrefs()
+    },
+
+    setAudioStyle: (style) => {
+      if (!isAudioReactionStyle(style)) return
+      set((s) => ({ ui: { ...s.ui, audioStyle: style } }))
       persistPrefs()
     },
 

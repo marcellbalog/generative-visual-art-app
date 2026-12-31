@@ -20,6 +20,7 @@ attribute vec4 aSeed;
 
 uniform float gPhase;
 uniform float gAspect;
+uniform float gZoom;
 uniform vec2 gResolution;
 uniform vec2 gPointerDesign;
 uniform float gInteraction;
@@ -165,10 +166,11 @@ void main() {
     float sizePx = clamp(basePx * nearBoost * iz * (0.8 + 0.4 * rnd)
                        * (1.0 + 0.18 * gAudioHigh + 0.15 * gAudioBeat + 0.06 * gAudioLevel), 2.0, 64.0);
     cPos = ndc + position.xy * 2.0 * sizePx / gResolution;
-    vSizePx = sizePx;
+    vSizePx = sizePx * gZoom;
     vFade = fade * smoothstep(0.08, 0.45, front);
   }
-  gl_Position = vec4(cPos, 0.0, 1.0);
+  // Framing zoom (base + breathing + music pulse): zooms flakes and their sizes together.
+  gl_Position = vec4(cPos * gZoom, 0.0, 1.0);
 }
 `
 
@@ -259,6 +261,7 @@ varying vec2 vUv;
 uniform float gPhase;
 uniform float gSeed;
 uniform float gAspect;
+uniform float gZoom;
 uniform vec2 gPointerDesign;
 uniform float gInteraction;
 uniform float gPulse;
@@ -395,7 +398,7 @@ float conifer(vec2 tp, float w0, float lean, float tiers, float phase, float sof
 void main() {
   float ang = gPhase * TAU;
   float sd = gSeed * 0.013 + 2.3;
-  vec2 p = (vUv - 0.5) * vec2(gAspect, 1.0) * (2.0 / max(gAspect, 1.0));
+  vec2 p = ((vUv - 0.5) / max(gZoom, 0.2)) * vec2(gAspect, 1.0) * (2.0 / max(gAspect, 1.0));
   vec3 cpos;
   float yawC, pitchC, rollC;
   snowCam(gPhase, cpos, yawC, pitchC, rollC);
@@ -507,14 +510,20 @@ void main() {
   col += pal(0.42) * exp(-abs(q.y - floorY) * 70.0) * 0.10 * u_haze;
 
   // Mid-distance groves: fuller spruce silhouettes clustered in groves with
-  // open gaps, cool moon sheen and snow-laden bough rims.
+  // open gaps, cool moon sheen and snow-laden bough rims. Grove cover is
+  // evaluated at each tree's own fixed world-space cell, never at the moving
+  // camera or loop phase, so trees cannot pop in or out as the camera glides
+  // or the wind blows (only their gentle tip sway below is time-dependent).
+  // A baseline cover keeps sparse trees in the gaps instead of empty stretches.
   float midX = (q.x + cpos.x * 0.28 + sd * 0.37) / 0.125;
   float mc = floor(midX);
   float mu = fract(midX) - 0.5;
   float mh = hash21(vec2(mc, 5.3));
-  float grove = smoothstep(-0.35, 0.35, sin(q.x * 1.75 + 0.5 * sin(ang + 0.3) + sd * 2.1)
-                                        + 0.55 * sin(q.x * 4.3 - ang + sd * 0.7));
-  float mpresent = step(1.0 - (0.24 + 0.76 * grove), fract(mh * 12.7));
+  float mworld = (mc + 0.5) * 0.125;
+  float mwave = sin(mworld * 1.75 + sd * 2.1) + 0.55 * sin(mworld * 4.3 + sd * 0.7);
+  float grove = smoothstep(-0.55, 0.25, mwave);
+  float mcover = mix(0.34, 1.0, grove);
+  float mpresent = step(1.0 - mcover, fract(mh * 12.7));
   float mbase = -0.445 - 0.032 * fract(mh * 4.7);
   float mheight = 0.18 + 0.21 * fract(mh * 7.31 + 0.17);
   float mpy = (q.y - mbase) / mheight;

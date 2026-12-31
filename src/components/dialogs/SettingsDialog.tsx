@@ -1,24 +1,24 @@
-import { AlertTriangle, Compass, Crosshair, Gauge, Hand, Keyboard, RotateCcw, Settings2 } from 'lucide-react'
+import { Compass, Crosshair, Gauge, Hand, Keyboard, RotateCcw, Settings2 } from 'lucide-react'
 import { Modal } from '../common/Modal'
 import { useAppStore } from '../../state/store'
 import { resetActiveInteraction } from '../../graphics/renderer/bridge'
 import type { PreviewQuality } from '../../types'
 
-const QUALITY_DESCRIPTIONS: { id: PreviewQuality; label: string; detail: string }[] = [
+const QUALITY_OPTIONS: { id: PreviewQuality; label: string; title: string }[] = [
   {
     id: 'low',
     label: 'Low',
-    detail: 'Reduced render scale, bloom disabled, fewer particles and lighter vector-field integration. For integrated graphics or large displays.',
+    title: 'Reduced render scale, bloom off and fewer particles — for integrated graphics or large displays.',
   },
   {
     id: 'balanced',
     label: 'Balanced',
-    detail: 'Full-resolution shaders, restrained bloom, 420-particle budget. Recommended for most desktops.',
+    title: 'Full-resolution shaders, restrained bloom and a 420-particle budget — recommended for most desktops.',
   },
   {
     id: 'high',
     label: 'High',
-    detail: 'Up to 2× device pixel ratio (capped at 2560 px), 640-particle budget and finer trail integration for final checks.',
+    title: 'Up to 2× device pixel ratio (capped at 2560 px), a 640-particle budget and finer trails.',
   },
 ]
 
@@ -47,7 +47,7 @@ export function SettingsDialog() {
   return (
     <Modal
       title="Settings"
-      subtitle="Performance, canvas helpers and keyboard shortcuts. Preferences are stored locally in this browser."
+      subtitle="Preview quality, canvas helpers and keyboard shortcuts — stored in this browser."
       icon={<Settings2 size={17} />}
       size="md"
       onClose={closeModal}
@@ -57,25 +57,22 @@ export function SettingsDialog() {
         <h3 className="settings-heading">
           <Gauge size={15} /> Preview quality
         </h3>
-        <div className="quality-cards" role="radiogroup" aria-label="Preview quality">
-          {QUALITY_DESCRIPTIONS.map((q) => (
+        <div className="quality-seg" role="radiogroup" aria-label="Preview quality">
+          {QUALITY_OPTIONS.map((q) => (
             <button
               key={q.id}
               role="radio"
               aria-checked={quality === q.id}
-              className={`quality-card ${quality === q.id ? 'is-active' : ''}`}
+              className={`quality-seg-btn ${quality === q.id ? 'is-active' : ''}`}
               onClick={() => setQuality(q.id)}
+              title={q.title}
               data-quality-option={q.id}
             >
-              <span className="quality-card-head">
-                <strong>{q.label}</strong>
-                {quality === q.id ? <span className="tag-on">Active</span> : null}
-              </span>
-              <span className="quality-card-detail">{q.detail}</span>
+              {q.label}
             </button>
           ))}
         </div>
-        <p className="field-hint">Quality affects the live preview only. PNG exports always render at full quality.</p>
+        <p className="field-hint">Live preview only — PNG exports always render at full quality.</p>
       </section>
 
       <section className="settings-section">
@@ -85,7 +82,7 @@ export function SettingsDialog() {
         <div className="settings-toggle-row">
           <div>
             <div className="settings-row-title">Pointer affects the artwork</div>
-            <div className="settings-row-detail">Moving the pointer bends light, pulls particles and swell cells; clicking sends a pulse.</div>
+            <div className="settings-row-detail">Move the pointer to bend light, pull particles or swell cells; click to send a pulse.</div>
           </div>
           <button
             role="switch"
@@ -115,7 +112,7 @@ export function SettingsDialog() {
             <div className="settings-row-title">
               <Crosshair size={13} /> Safe guides
             </div>
-            <div className="settings-row-detail">Rule-of-thirds and centre guides over the preview. Guides are never included in exports.</div>
+            <div className="settings-row-detail">Rule-of-thirds and centre guides. Never included in exports.</div>
           </div>
           <button
             role="switch"
@@ -149,19 +146,8 @@ export function SettingsDialog() {
           <Compass size={15} /> About lumadisplay
         </h3>
         <p className="field-hint">
-          lumadisplay v1.0 — a local-first generative visual art studio. Real-time WebGL 2 rendering with Three.js, twenty-five
-          procedural presets across four effect families, deterministic seeds, music-reactive animation (computer audio,
-          audio inputs, local files or a built-in demo loop), IndexedDB persistence and optional OpenCode creative
-          assistance (auto-discovers the OpenCode app&apos;s local service, or connects to a manual local server) through a
-          local bridge. Your artwork and project files never leave this machine.
+          lumadisplay v1.0 — a local-first generative art studio. Your artwork and project files never leave this machine.
         </p>
-        <div className="settings-note">
-          <AlertTriangle size={13} />
-          <span>
-            Organic Cells uses a deterministic cellular Voronoi membrane shader (not a ping-pong PDE reaction–diffusion
-            solver). WebGPU is not implemented in v1 — rendering uses Three.js WebGLRenderer.
-          </span>
-        </div>
       </section>
     </Modal>
   )

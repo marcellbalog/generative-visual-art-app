@@ -1,4 +1,4 @@
-import type { EffectRecipe, PreviewQuality } from '../../types'
+import type { AudioReactionStyle, EffectRecipe, PreviewQuality } from '../../types'
 import type { AudioFrame } from '../../features/audio/audioBus'
 import { ArtRenderer } from '../renderer/ArtRenderer'
 
@@ -49,9 +49,10 @@ export async function renderStillPng(
   height: number,
   phase: number,
   audio?: AudioFrame | null,
+  audioStyle?: AudioReactionStyle,
 ): Promise<Blob> {
   const r = getSharedRenderer()
-  r.renderStill(recipe, phase, { width, height, quality: 'high', audio: audio ?? null })
+  r.renderStill(recipe, phase, { width, height, quality: 'high', audio: audio ?? null, audioStyle })
   return await new Promise<Blob>((resolve, reject) => {
     try {
       r.canvas.toBlob((blob) => {

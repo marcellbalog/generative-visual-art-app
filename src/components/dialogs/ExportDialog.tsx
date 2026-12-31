@@ -93,7 +93,14 @@ export function ExportDialog() {
       // exported still matches the reactive frame on screen.
       const ui = useAppStore.getState().ui
       const audio = getActiveAudioSnapshot(ui.audioReact, ui.audioIntensity)
-      const blob = await renderStillPng(recipe, dims.width, dims.height, recipe.animation.normalizedTime, audio)
+      const blob = await renderStillPng(
+        recipe,
+        dims.width,
+        dims.height,
+        recipe.animation.normalizedTime,
+        audio,
+        ui.audioStyle,
+      )
       const name = `${slugify(recipe.title || 'lumadisplay')}-${dims.width}x${dims.height}.png`
       downloadBlob(blob, name)
       setLastExport({ kind: 'png', name, size: blob.size })
@@ -148,7 +155,7 @@ export function ExportDialog() {
   return (
     <Modal
       title="Export artwork"
-      subtitle="Clean renders at exact target dimensions — no interface, guides, handles or overlays."
+      subtitle="Clean renders at exact target dimensions."
       icon={<Download size={17} />}
       size="lg"
       onClose={close}
@@ -215,14 +222,11 @@ export function ExportDialog() {
           </div>
           {exceeded ? (
             <p className="field-hint warn-text">
-              2× exceeds the safe {MAX_EXPORT_DIM} px WebGL render limit for this aspect ratio, so it is disabled. Use 1× or
-              a narrower aspect.
+              2× exceeds the {MAX_EXPORT_DIM} px WebGL limit for this aspect ratio. Use 1× or a narrower aspect.
             </p>
           ) : (
             <p className="field-hint">
-              Renders exactly {dims.width} × {dims.height} px from the WebGL pipeline at full quality, independent of the
-              preview quality setting. Uses the current playhead time ({formatTimeCode(recipe.animation.normalizedTime * recipe.animation.durationSeconds)});
-              if music reactivity is active, the current audio state is frozen into the still.
+              Full quality at {dims.width} × {dims.height} px, using the current playhead ({formatTimeCode(recipe.animation.normalizedTime * recipe.animation.durationSeconds)}). Live music reactivity, if any, is frozen into the still.
             </p>
           )}
 
@@ -250,8 +254,7 @@ export function ExportDialog() {
           </h3>
           <p className="field-hint">
             Records one full loop ({formatTimeCode(recipe.animation.durationSeconds)}) in real time at{' '}
-            {recordDims.width} × {recordDims.height} using the browser's MediaRecorder. Keep this tab visible while it
-            records. The clip is a clean render with no interface.
+            {recordDims.width} × {recordDims.height}. Keep this tab visible while recording.
           </p>
           {!webmMime ? (
             <div className="inline-alert inline-alert-warning" data-testid="webm-unsupported">
@@ -289,8 +292,7 @@ export function ExportDialog() {
             </div>
           ) : null}
           <p className="field-hint muted">
-            WebM export is video-only and captures the loop in real time; timing may vary slightly depending on frame
-            rate. For pixel-exact results use PNG stills at any playhead position.
+            Video only; timing may vary with frame rate. For pixel-exact results, export a PNG still.
           </p>
         </section>
       </div>

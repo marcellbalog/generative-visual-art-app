@@ -27,6 +27,7 @@ attribute float aHead;
 
 uniform float gPhase;
 uniform float gAspect;
+uniform float gZoom;
 uniform vec2 gResolution;
 uniform vec2 gPointerDesign;
 uniform float gInteraction;
@@ -331,7 +332,8 @@ void main() {
     }
   }
   vFade = clamp(alphaFade, 0.0, 1.0);
-  gl_Position = vec4(cPos, 0.0, 1.0);
+  // Framing zoom (base + breathing + music pulse): scales sprites and trails together.
+  gl_Position = vec4(cPos * gZoom, 0.0, 1.0);
 }
 `
 
@@ -405,6 +407,7 @@ varying vec2 vUv;
 uniform float gPhase;
 uniform float gSeed;
 uniform float gAspect;
+uniform float gZoom;
 uniform vec2 gPointerDesign;
 uniform float gInteraction;
 uniform float gPulse;
@@ -569,7 +572,7 @@ vec3 starDust(vec2 q, float ang, float sd) {
 void main() {
   float ang = gPhase * TAU;
   float sd = gSeed * 0.013 + 2.3;
-  vec2 p = (vUv - 0.5) * vec2(gAspect, 1.0) * (2.0 / max(gAspect, 1.0));
+  vec2 p = ((vUv - 0.5) / max(gZoom, 0.2)) * vec2(gAspect, 1.0) * (2.0 / max(gAspect, 1.0));
   vec3 col;
   if (u_flight > 0.5) {
     // ---- Flythrough backdrop -------------------------------------------------

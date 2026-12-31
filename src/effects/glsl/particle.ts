@@ -47,6 +47,7 @@ attribute float aHead;
 
 uniform float gPhase;
 uniform float gAspect;
+uniform float gZoom;
 uniform vec2 gResolution;
 uniform vec2 gPointerDesign;
 uniform float gInteraction;
@@ -176,7 +177,8 @@ void main() {
     }
   }
   vFade = fadeLoop * alphaFade;
-  gl_Position = vec4(cPos, 0.0, 1.0);
+  // Framing zoom (base + breathing + music pulse): scales positions and sprite/trail sizes together.
+  gl_Position = vec4(cPos * gZoom, 0.0, 1.0);
 }
 `
 
@@ -248,6 +250,7 @@ varying vec2 vUv;
 uniform float gPhase;
 uniform float gSeed;
 uniform float gAspect;
+uniform float gZoom;
 uniform float u_haze;
 uniform float u_structure;
 uniform vec3 gPalette[5];
@@ -309,7 +312,7 @@ vec3 pal(float t) {
 void main() {
   float ang = gPhase * TAU;
   float sd = gSeed * 0.011 + 2.0;
-  vec2 p = (vUv - 0.5) * vec2(gAspect, 1.0) * (2.0 / max(gAspect, 1.0));
+  vec2 p = ((vUv - 0.5) / max(gZoom, 0.2)) * vec2(gAspect, 1.0) * (2.0 / max(gAspect, 1.0));
   vec2 q = p * 1.2 + vec2(sd);
   vec2 w = vec2(
     fbm4(q * 0.8 + vec2(cos(ang), sin(ang)) * 0.3, 4),

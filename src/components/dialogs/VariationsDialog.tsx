@@ -15,16 +15,20 @@ export function VariationsDialog() {
   return (
     <Modal
       title="Variations"
-      subtitle="Four constrained variations of the current recipe. Locked controls and the seeds you locked stay untouched."
+      subtitle="Four constrained variations of the current recipe. Locked controls stay untouched."
       icon={<LayoutGrid size={17} />}
       size="xl"
       onClose={closeModal}
       testId="variations-modal"
       footer={
         <div className="variations-footer">
-          <span className="variations-foot-note">
-            <Lock size={12} /> {lockedCount > 0 ? `${lockedCount} control${lockedCount === 1 ? '' : 's'} locked` : 'No controls locked'} · variations only change unlocked values, seeds and palettes
-          </span>
+          {lockedCount > 0 ? (
+            <span className="variations-foot-note">
+              <Lock size={12} /> {lockedCount} control{lockedCount === 1 ? '' : 's'} locked
+            </span>
+          ) : (
+            <span />
+          )}
           <button className="btn btn-secondary" onClick={regenerate} data-testid="reroll-variations">
             <RefreshCw size={14} /> Re-roll variations
           </button>

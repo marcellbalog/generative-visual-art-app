@@ -102,15 +102,17 @@ export function ProjectList() {
                 >
                   <Copy size={13} />
                 </button>
-                <button
-                  className="icon-btn icon-btn-xs"
-                  onClick={() => exportProjectJson(p)}
-                  title="Export project as JSON"
-                  aria-label={`Export ${p.name} as JSON`}
-                  data-export-project
-                >
-                  <Download size={13} />
-                </button>
+                {!isCurrent ? (
+                  <button
+                    className="icon-btn icon-btn-xs"
+                    onClick={() => exportProjectJson(p)}
+                    title="Back up project as JSON"
+                    aria-label={`Back up ${p.name} as JSON`}
+                    data-export-project
+                  >
+                    <Download size={13} />
+                  </button>
+                ) : null}
                 <button
                   className="icon-btn icon-btn-xs danger-hover"
                   onClick={() => setPendingDelete({ id: p.id, name: p.name })}
@@ -128,16 +130,22 @@ export function ProjectList() {
 
       <div className="project-footer">
         <div className="project-footer-row">
-          <button className="btn btn-sm btn-secondary" onClick={() => fileRef.current?.click()} disabled={busy} data-testid="import-project-btn">
-            <Upload size={13} /> Import JSON
+          <button
+            className="btn btn-sm btn-secondary"
+            onClick={() => fileRef.current?.click()}
+            disabled={busy}
+            data-testid="import-project-btn"
+            title="Import a .lumadisplay.json project backup"
+          >
+            <Upload size={13} /> Import backup
           </button>
           <button
             className="btn btn-sm btn-ghost"
             onClick={() => current && exportProjectJson(current)}
             data-testid="export-project-btn"
-            title="Export the current project as a portable JSON backup"
+            title="Back up this project as a portable .lumadisplay.json file (not an image)"
           >
-            <FileJson size={13} /> Export current
+            <FileJson size={13} /> Backup JSON
           </button>
         </div>
         <input
@@ -157,11 +165,11 @@ export function ProjectList() {
             <span>{importError}</span>
           </div>
         ) : null}
-        <p className="library-note">
-          {storageAvailable
-            ? 'Projects autosave in this browser (IndexedDB). Export a JSON backup or import one from another machine.'
-            : 'Browser storage is unavailable — projects live only in this tab. Use Export JSON to keep your work.'}
-        </p>
+        {!storageAvailable ? (
+          <p className="library-note">
+            Browser storage is unavailable — projects live only in this tab. Export a JSON backup to keep your work.
+          </p>
+        ) : null}
       </div>
 
       {pendingDelete ? (
