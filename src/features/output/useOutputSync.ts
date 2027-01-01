@@ -25,8 +25,6 @@ export function useOutputSync() {
     let lastPhase = -1
     let lastStateSentAt = 0
     let hadAudio = false
-    let lastAudioSentAt = 0
-    let raf = 0
 
     const sendState = (force: boolean) => {
       const s = useAppStore.getState()
@@ -79,10 +77,9 @@ export function useOutputSync() {
     }
     channel.addEventListener('message', onMessage)
 
-    const pumpAudio = (now: number) => {
-      raf = requestAnimationFrame(pumpAudio)
-      if (now - lastAudioSentAt < 33) return
-      lastAudioSentAt = now
+    // Forward live audio frames on a timer rather than requestAnimationFrame so
+    // the second screen keeps reacting even when the studio window is not focused.
+    const audioTimer = window.setInterval(() => {
       if (audioBus.active) {
         hadAudio = true
         channel.postMessage({
@@ -94,8 +91,7 @@ export function useOutputSync() {
         hadAudio = false
         channel.postMessage({ type: 'audio', active: false, frame: ZERO_AUDIO_FRAME } satisfies StudioToOutputMessage)
       }
-    }
-    raf = requestAnimationFrame(pumpAudio)
+    }, 33)
 
     const onPageHide = () => {
       channel.postMessage({ type: 'bye' } satisfies StudioToOutputMessage)
@@ -104,7 +100,7 @@ export function useOutputSync() {
 
     return () => {
       window.removeEventListener('pagehide', onPageHide)
-      cancelAnimationFrame(raf)
+      window.clearInterval(audioTimer)
       unsubscribe()
       channel.removeEventListener('message', onMessage)
       channel.close()

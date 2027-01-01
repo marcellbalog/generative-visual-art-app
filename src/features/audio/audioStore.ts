@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { useAppStore } from '../../state/store'
-import { audioEngine, type EngineState } from './audioEngine'
+import { audioEngine, type AudioSurface, type EngineState } from './audioEngine'
 import { audioBus, type AudioSourceMode } from './audioBus'
 
 export interface AudioDeviceOption {
@@ -15,6 +15,8 @@ interface AudioUiState {
   label: string
   playing: boolean
   loop: boolean
+  interrupted: boolean
+  surface: AudioSurface
   busy: BusyKind | null
   error: string | null
   devices: AudioDeviceOption[]
@@ -30,6 +32,7 @@ interface AudioUiState {
   restart: () => void
   setLoop: (loop: boolean) => void
   stop: () => Promise<void>
+  reconnect: () => Promise<void>
   setSelectedDevice: (id: string) => void
   clearError: () => void
 }
@@ -60,6 +63,8 @@ export const useAudioStore = create<AudioUiState>()((set, get) => {
     label: '',
     playing: false,
     loop: true,
+    interrupted: false,
+    surface: null,
     busy: null,
     error: null,
     devices: [],
@@ -114,7 +119,14 @@ export const useAudioStore = create<AudioUiState>()((set, get) => {
 
     stop: async () => {
       audioEngine.stop()
-      set({ mode: null, label: '', playing: false, error: null, busy: null })
+      set({ mode: null, label: '', playing: false, interrupted: false, surface: null, error: null, busy: null })
+    },
+
+    reconnect: () => {
+      const kind: BusyKind = get().mode === 'input' ? 'input' : 'system'
+      return run(kind, async () => {
+        await audioEngine.reconnect()
+      })
     },
 
     setSelectedDevice: (id) => set({ selectedDeviceId: id }),
@@ -125,7 +137,14 @@ export const useAudioStore = create<AudioUiState>()((set, get) => {
 // Keep the store in sync with the engine (e.g. when the user stops sharing from the browser bar
 // or a non-looping file reaches its end).
 audioEngine.subscribe((state: EngineState) => {
-  useAudioStore.setState({ mode: state.mode, label: state.label, playing: state.playing, loop: state.loop })
+  useAudioStore.setState({
+    mode: state.mode,
+    label: state.label,
+    playing: state.playing,
+    loop: state.loop,
+    interrupted: state.interrupted,
+    surface: state.surface,
+  })
 })
 
 /** True when a live source is connected and audio frames are flowing. */

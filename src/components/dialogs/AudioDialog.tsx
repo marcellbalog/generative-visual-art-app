@@ -109,7 +109,8 @@ export function AudioDialog() {
   const systemSupported = supportsSystemAudioCapture()
   const inputSupported = supportsAudioInput()
   const anyBusy = audio.busy !== null
-  const active = audio.mode !== null
+  const interrupted = audio.interrupted
+  const active = audio.mode !== null && !interrupted
   const isBufferSource = audio.mode === 'file' || audio.mode === 'demo'
   const intensityPct = ((audioIntensity - 0.2) / 1.8) * 100
   const styleInfo = AUDIO_REACTION_STYLES.find((o) => o.id === audioStyle) ?? AUDIO_REACTION_STYLES[0]
@@ -206,13 +207,30 @@ export function AudioDialog() {
               <span className="audio-live-dot" /> Listening to <strong>{audio.label}</strong>
               {audio.mode === 'system' ? ' · computer audio' : audio.mode === 'input' ? ' · audio input' : audio.mode === 'demo' ? ' · built-in demo' : isBufferSource ? (audio.playing ? ' · playing' : ' · paused') : ''}
             </>
+          ) : interrupted ? (
+            <span className="audio-lost-text">
+              <AlertCircle size={13} />
+              {audio.mode === 'system'
+                ? 'Computer audio connection was lost — reconnect to keep reacting.'
+                : 'Audio input lost — reconnecting automatically…'}
+            </span>
           ) : (
             'No audio source connected — choose a source below.'
           )}
         </span>
-        {active ? (
+        {active || interrupted ? (
           <div className="audio-active-actions">
-            {isBufferSource ? (
+            {interrupted ? (
+              <button
+                className="btn btn-sm btn-primary"
+                onClick={() => void audio.reconnect()}
+                disabled={anyBusy}
+                data-testid="audio-reconnect-btn"
+              >
+                {audio.busy ? <Loader2 size={13} className="spin" /> : <RefreshCw size={13} />} Reconnect
+              </button>
+            ) : null}
+            {active && isBufferSource ? (
               <>
                 <button className="btn btn-sm btn-secondary" onClick={audio.togglePlay} data-testid="audio-play-toggle">
                   {audio.playing ? <Pause size={13} /> : <Play size={13} />} {audio.playing ? 'Pause' : 'Play'}
@@ -240,6 +258,13 @@ export function AudioDialog() {
         ) : null}
       </div>
 
+      {audio.mode === 'system' && !interrupted && audio.surface && audio.surface !== 'monitor' ? (
+        <p className="audio-source-hint audio-surface-hint" data-testid="audio-surface-hint">
+          Sharing a single {audio.surface === 'browser' ? 'tab' : 'window'} — capture ends if it closes. For a lasting
+          connection, reconnect and choose Entire screen.
+        </p>
+      ) : null}
+
       <AudioMeter />
 
       {audio.error ? (
@@ -257,7 +282,7 @@ export function AudioDialog() {
       ) : null}
 
       <div className="audio-sources">
-        <section className={`audio-source-card ${audio.mode === 'system' ? 'is-active' : ''}`} data-source="system">
+        <section className={`audio-source-card ${audio.mode === 'system' && !interrupted ? 'is-active' : ''}`} data-source="system">
           <div className="audio-source-head">
             <span className="audio-source-icon">
               <MonitorSpeaker size={15} />
@@ -275,20 +300,24 @@ export function AudioDialog() {
             data-testid="audio-start-system"
           >
             {audio.busy === 'system' ? <Loader2 size={13} className="spin" /> : <MonitorSpeaker size={13} />}
-            {audio.mode === 'system' ? 'Change shared audio…' : 'Share computer audio…'}
+            {audio.mode === 'system' && !interrupted
+              ? 'Change shared audio…'
+              : audio.mode === 'system' && interrupted
+                ? 'Reconnect computer audio…'
+                : 'Share computer audio…'}
           </button>
           <details className="audio-help">
             <summary>How to share system audio</summary>
             <p>
-              In the browser dialog choose <strong>Entire screen</strong> (or the tab playing music) and enable{' '}
-              <strong>Share system audio</strong>. Chrome and Edge on Windows can capture system sound; on macOS use an
-              audio input or file instead.
+              In the browser dialog choose <strong>Entire screen</strong> and enable <strong>Share system audio</strong>.
+              Entire screen keeps capturing when other windows open or close; a single shared tab or window stops when it
+              closes. Chrome and Edge on Windows can capture system sound; on macOS use an audio input or file instead.
             </p>
           </details>
           {!systemSupported ? <p className="audio-source-hint warn-text">Screen/tab audio capture is not available in this browser.</p> : null}
         </section>
 
-        <section className={`audio-source-card ${audio.mode === 'input' ? 'is-active' : ''}`} data-source="input">
+        <section className={`audio-source-card ${audio.mode === 'input' && !interrupted ? 'is-active' : ''}`} data-source="input">
           <div className="audio-source-head">
             <span className="audio-source-icon">
               <Radio size={15} />
@@ -331,7 +360,7 @@ export function AudioDialog() {
             data-testid="audio-start-input"
           >
             {audio.busy === 'input' ? <Loader2 size={13} className="spin" /> : <Radio size={13} />}
-            {audio.mode === 'input' ? 'Switch to this input' : 'Use this input'}
+            {audio.mode === 'input' ? (interrupted ? 'Reconnect this input' : 'Switch to this input') : 'Use this input'}
           </button>
           <details className="audio-help">
             <summary>Setup help</summary>

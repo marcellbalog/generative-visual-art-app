@@ -13,12 +13,18 @@
 import { AudioAnalyzer, generateDemoLoop } from './dsp'
 import { audioBus, resetAudioBus, type AudioSourceMode } from './audioBus'
 
+export type AudioSurface = 'monitor' | 'window' | 'browser' | null
+
 export interface EngineState {
   active: boolean
   mode: AudioSourceMode | null
   label: string
   playing: boolean
   loop: boolean
+  /** True when a live source lost its track and is reconnecting (or waits for a one-click reconnect). */
+  interrupted: boolean
+  /** Which kind of surface the computer-audio picker shared (a single window/tab ends when it closes). */
+  surface: AudioSurface
 }
 
 type Listener = (state: EngineState) => void
@@ -73,13 +79,29 @@ class AudioEngine {
   private playing = false
 
   private loopRunning = false
-  private raf = 0
+  private timer: number | null = null
   private lastTick = 0
   private listeners = new Set<Listener>()
 
+  // Resilience: what the user asked to listen to, and recovery of live sources.
+  private want: { mode: 'system' } | { mode: 'input'; deviceId?: string } | null = null
+  private interrupted = false
+  private surface: AudioSurface = null
+  private reconnectTimer: number | null = null
+  private reconnectAttempts = 0
+  private guardsInstalled = false
+
   // ------------------------------------------------------------------ state
   getState(): EngineState {
-    return { active: this.mode !== null, mode: this.mode, label: this.label, playing: this.playing, loop: this.loop }
+    return {
+      active: this.mode !== null && !this.interrupted,
+      mode: this.mode,
+      label: this.label,
+      playing: this.playing,
+      loop: this.loop,
+      interrupted: this.interrupted,
+      surface: this.surface,
+    }
   }
 
   subscribe(listener: Listener): () => void {
@@ -106,15 +128,37 @@ class AudioEngine {
       this.analyser.maxDecibels = -12
       this.freq = new Uint8Array(new ArrayBuffer(this.analyser.frequencyBinCount))
       this.time = new Uint8Array(new ArrayBuffer(this.analyser.fftSize))
+      this.ctx.addEventListener('statechange', () => {
+        if (this.mode !== null && String(this.ctx?.state) !== 'running') void this.resumeContext()
+      })
     }
-    if (this.ctx.state === 'suspended') {
-      try {
-        await this.ctx.resume()
-      } catch {
-        // resume may require a user gesture; every entry point is triggered by one
+    if (!this.guardsInstalled && typeof window !== 'undefined') {
+      this.guardsInstalled = true
+      const nudge = () => {
+        if (this.mode !== null) void this.resumeContext()
       }
+      window.addEventListener('pointerdown', nudge, true)
+      window.addEventListener('keydown', nudge, true)
+      window.addEventListener('focus', nudge)
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) nudge()
+      })
     }
+    await this.resumeContext()
     return this.ctx
+  }
+
+  /** Browsers can suspend the AudioContext after OS audio-device changes, sleep or phone-call style interruptions. */
+  private async resumeContext(): Promise<void> {
+    const ctx = this.ctx
+    if (!ctx) return
+    const state = String(ctx.state)
+    if (state === 'running' || state === 'closed') return
+    try {
+      await ctx.resume()
+    } catch {
+      // resume may require a user gesture; the pointerdown/keydown/focus guards retry automatically
+    }
   }
 
   private beginLoop() {
@@ -122,21 +166,26 @@ class AudioEngine {
     this.loopRunning = true
     this.analyzer.reset()
     this.lastTick = performance.now()
-    this.raf = requestAnimationFrame(this.tick)
+    // Timer-driven instead of requestAnimationFrame: rAF stops when the studio
+    // window is hidden, minimized or loses the paint race to another window, which
+    // used to freeze the analysis while music was still connected.
+    this.timer = window.setInterval(this.tick, 33)
   }
 
   private stopLoop() {
     this.loopRunning = false
-    if (this.raf) cancelAnimationFrame(this.raf)
-    this.raf = 0
+    if (this.timer !== null) {
+      window.clearInterval(this.timer)
+      this.timer = null
+    }
     this.analyzer.reset()
     resetAudioBus()
   }
 
-  private tick = (now: number) => {
+  private tick = () => {
     if (!this.loopRunning) return
-    this.raf = requestAnimationFrame(this.tick)
     if (!this.ctx || !this.analyser) return
+    const now = performance.now()
     const dt = Math.min(0.1, Math.max(0.001, (now - this.lastTick) / 1000))
     this.lastTick = now
     this.analyser.getByteFrequencyData(this.freq)
@@ -151,7 +200,7 @@ class AudioEngine {
     bus.level = frame.level
     bus.beat = frame.beat
     bus.flux = frame.flux
-    audioBus.active = true
+    audioBus.active = this.mode !== null && !this.interrupted
     audioBus.mode = this.mode
     audioBus.label = this.label
   }
@@ -199,6 +248,10 @@ class AudioEngine {
 
   /** Stop whatever is connected and reset analysis, keeping the AudioContext alive. */
   private stopCurrent() {
+    this.cancelReconnect()
+    this.want = null
+    this.interrupted = false
+    this.surface = null
     this.stopStream()
     this.stopBufferNode()
     this.kind = null
@@ -208,6 +261,131 @@ class AudioEngine {
     this.mode = null
     this.label = ''
     this.stopLoop()
+  }
+
+  // ------------------------------------------------------------------ live-source recovery
+  private cancelReconnect() {
+    if (this.reconnectTimer !== null) {
+      window.clearTimeout(this.reconnectTimer)
+      this.reconnectTimer = null
+    }
+    this.reconnectAttempts = 0
+  }
+
+  private rawInputStream(deviceId?: string): Promise<MediaStream> {
+    const audio: MediaTrackConstraints = {
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    }
+    if (deviceId) audio.deviceId = { exact: deviceId }
+    return navigator.mediaDevices.getUserMedia({ audio, video: false })
+  }
+
+  private bindInputStream(stream: MediaStream, ctx: AudioContext): boolean {
+    const track = stream.getAudioTracks()[0]
+    if (!track) {
+      stream.getTracks().forEach((t) => t.stop())
+      return false
+    }
+    this.stream = stream
+    this.kind = 'stream'
+    this.streamNode = ctx.createMediaStreamSource(stream)
+    this.streamNode.connect(this.analyser!)
+    const trackLabel = (track.label || '').trim()
+    this.label = trackLabel ? `Audio input - ${trackLabel}` : 'Audio input'
+    track.onended = () => {
+      if (this.stream === stream && this.mode === 'input') this.recoverInput()
+    }
+    return true
+  }
+
+  /** A live input track ended unexpectedly (device unplugged, sleep, driver restart): rebuild it automatically. */
+  private recoverInput() {
+    const want = this.want
+    if (!want || want.mode !== 'input' || this.mode !== 'input') return
+    this.stopStream()
+    this.interrupted = true
+    this.playing = false
+    this.emit()
+    this.cancelReconnect()
+    this.scheduleInputRecovery(350)
+  }
+
+  private scheduleInputRecovery(delay: number) {
+    if (this.reconnectTimer !== null) window.clearTimeout(this.reconnectTimer)
+    this.reconnectTimer = window.setTimeout(() => {
+      this.reconnectTimer = null
+      void this.tryRecoverInput()
+    }, delay)
+  }
+
+  private async tryRecoverInput(): Promise<void> {
+    const want = this.want
+    if (!want || want.mode !== 'input' || this.mode !== 'input' || !supportsAudioInput()) return
+    let ctx: AudioContext | null = null
+    try {
+      ctx = await this.ensureContext()
+    } catch {
+      ctx = null
+    }
+    let stream: MediaStream | null = null
+    let fatal = false
+    if (ctx) {
+      try {
+        // After a few misses stop pinning the exact device so the system default can take over.
+        stream = await this.rawInputStream(this.reconnectAttempts < 3 ? want.deviceId : undefined)
+      } catch (err) {
+        const name = (err as { name?: string } | null)?.name
+        fatal = name === 'NotAllowedError' || name === 'SecurityError'
+      }
+    }
+    if (this.want !== want || this.mode !== 'input') {
+      stream?.getTracks().forEach((t) => t.stop())
+      return
+    }
+    if (stream && ctx) {
+      this.reconnectAttempts = 0
+      this.interrupted = false
+      this.bindInputStream(stream, ctx)
+      this.playing = true
+      this.beginLoop()
+      this.emit()
+      return
+    }
+    if (fatal) {
+      // Permission was revoked: keep the interrupted state and wait for the user to press Reconnect.
+      this.emit()
+      return
+    }
+    this.reconnectAttempts++
+    const delay = Math.min(5000, Math.round(400 * Math.pow(1.6, Math.min(this.reconnectAttempts, 8))))
+    this.scheduleInputRecovery(delay)
+  }
+
+  /** The shared surface ended (browser "Stop sharing", closed tab/window or ended capture session). */
+  private onSystemTrackLost() {
+    if (this.mode !== 'system') return
+    this.stopStream()
+    this.stopLoop()
+    this.surface = null
+    this.playing = false
+    this.interrupted = true
+    this.emit()
+  }
+
+  /**
+   * One-click reconnect after an interruption. Must be called from a user
+   * gesture because browsers require one for getDisplayMedia / getUserMedia.
+   */
+  async reconnect(): Promise<void> {
+    const want = this.want
+    if (!want || !this.interrupted) return
+    if (want.mode === 'system') {
+      await this.startSystem()
+    } else {
+      await this.startInput(want.deviceId)
+    }
   }
 
   private currentBufferPosition(buffer: AudioBuffer, looping: boolean): number {
@@ -285,36 +463,35 @@ class AudioEngine {
       throw new Error(`System audio capture could not start: ${friendlyMediaError(err)}`)
     }
     const audioTracks = stream.getAudioTracks()
-    // Video is never needed: drop it immediately so no screen preview/track stays alive.
-    stream.getVideoTracks().forEach((t) => {
-      try {
-        t.stop()
-      } catch {
-        // ignore
-      }
-      stream.removeTrack(t)
-    })
     if (audioTracks.length === 0) {
       stream.getTracks().forEach((t) => t.stop())
       throw new Error(
         "No audio track was shared. In the browser dialog choose 'Entire screen' or the tab playing music and switch ON 'Share system audio' / 'Share tab audio'. On macOS, Chrome cannot capture system audio through screen sharing - use an audio input loopback (Stereo Mix / BlackHole) or an audio file instead.",
       )
     }
+    // Keep the picker's video track live but disabled instead of stopping it:
+    // closing the video track can make Chrome tear down the whole capture session
+    // (and the shared audio with it). A disabled track delivers no frames and is
+    // stopped together with the audio in stopStream().
+    stream.getVideoTracks().forEach((t) => {
+      t.enabled = false
+    })
 
     this.stopCurrent()
     this.stream = stream
     this.kind = 'stream'
     this.mode = 'system'
+    this.want = { mode: 'system' }
+    const track = audioTracks[0]
+    const displaySurface = (track.getSettings() as MediaTrackSettings & { displaySurface?: string }).displaySurface
+    this.surface = displaySurface === 'monitor' || displaySurface === 'window' || displaySurface === 'browser' ? displaySurface : null
     this.streamNode = ctx.createMediaStreamSource(stream)
     this.streamNode.connect(this.analyser!)
-    const track = audioTracks[0]
     const trackLabel = (track.label || '').trim()
     this.label = trackLabel && !/^system audio$/i.test(trackLabel) ? `Shared audio - ${trackLabel}` : 'Shared computer audio'
-    track.addEventListener('ended', () => {
-      if (this.stream === stream) {
-        this.stop()
-      }
-    })
+    track.onended = () => {
+      if (this.stream === stream && this.mode === 'system') this.onSystemTrackLost()
+    }
     this.playing = true
     this.beginLoop()
     this.emit()
@@ -326,36 +503,20 @@ class AudioEngine {
       throw new Error('This browser cannot access audio inputs. Try the "Audio file" source instead.')
     }
     const ctx = await this.ensureContext()
-    const audio: MediaTrackConstraints = {
-      echoCancellation: false,
-      noiseSuppression: false,
-      autoGainControl: false,
-    }
-    if (deviceId) audio.deviceId = { exact: deviceId }
     let stream: MediaStream
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio, video: false })
+      stream = await this.rawInputStream(deviceId)
     } catch (err) {
       throw new Error(`Audio input could not start: ${friendlyMediaError(err)}`)
     }
-    const track = stream.getAudioTracks()[0]
-    if (!track) {
+    if (stream.getAudioTracks().length === 0) {
       stream.getTracks().forEach((t) => t.stop())
       throw new Error('No audio input track was provided by the browser.')
     }
     this.stopCurrent()
-    this.stream = stream
-    this.kind = 'stream'
     this.mode = 'input'
-    this.streamNode = ctx.createMediaStreamSource(stream)
-    this.streamNode.connect(this.analyser!)
-    const trackLabel = (track.label || '').trim()
-    this.label = trackLabel ? `Audio input - ${trackLabel}` : 'Audio input'
-    track.addEventListener('ended', () => {
-      if (this.stream === stream) {
-        this.stop()
-      }
-    })
+    this.want = { mode: 'input', deviceId: deviceId || undefined }
+    this.bindInputStream(stream, ctx)
     this.playing = true
     this.beginLoop()
     this.emit()

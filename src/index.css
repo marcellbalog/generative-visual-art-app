@@ -3849,6 +3849,16 @@ p {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.audio-lost-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--warning);
+}
+.audio-surface-hint {
+  padding: 0 2px;
+  margin-top: -4px;
+}
 .audio-active-actions {
   display: flex;
   align-items: center;

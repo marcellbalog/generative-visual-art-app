@@ -40,7 +40,9 @@ export function TopBar() {
   const snapshotCount = useAppStore((s) => s.project?.snapshots.length ?? 0)
   const audioReact = useAppStore((s) => s.ui.audioReact)
   const audioMode = useAudioStore((s) => s.mode)
-  const audioLive = audioReact && audioMode !== null
+  const audioInterrupted = useAudioStore((s) => s.interrupted)
+  const audioLive = audioReact && audioMode !== null && !audioInterrupted
+  const audioLost = audioMode !== null && audioInterrupted
   const setQuality = useAppStore((s) => s.setQuality)
   const openModal = useAppStore((s) => s.openModal)
   const setUI = useAppStore((s) => s.setUI)
@@ -177,7 +179,13 @@ export function TopBar() {
         <button
           className={`btn btn-sm audio-trigger ${audioLive ? 'is-live' : ''}`}
           onClick={() => openModal('audio')}
-          title={audioLive ? 'Music reactivity is live - open audio settings' : 'Music reactivity: react to music played on the computer'}
+          title={
+            audioLive
+              ? 'Music reactivity is live - open audio settings'
+              : audioLost
+                ? 'Music audio connection lost - open audio settings to reconnect'
+                : 'Music reactivity: react to music played on the computer'
+          }
           aria-label="Music reactivity"
           data-testid="audio-btn"
           data-live={audioLive ? 'true' : 'false'}
